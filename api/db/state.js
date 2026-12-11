@@ -1,4 +1,5 @@
 import { setCommonHeaders, supabaseRest } from '../_supabase.js';
+import { requireAuth } from '../_auth.js';
 
 export default async function handler(req, res) {
   setCommonHeaders(res, 'no-store');
@@ -8,18 +9,27 @@ export default async function handler(req, res) {
     return;
   }
 
-  const [filesRes, accRes] = await Promise.all([
-    supabaseRest('sb_storage_files?select=path,content_b64'),
-    supabaseRest('sb_accounts?select=email,storage_dir,role'),
+  // Rota protegida: exige sessão válida no Supabase Auth
+  const session = await requireAuth(req, res);
+  if (!session) return;
+
+  // Consulta executada com o JWT do próprio usuário -> RLS garante isolamento total (auth.uid() = user_id)
+  const [filesRes, profileRes] = await Promise.all([
+    supabaseRest('sb_storage_files?select=path,content_b64', {
+      userAccessToken: session.accessToken,
+    }),
+    supabaseRest('sb_profiles?select=email,storage_dir', {
+      userAccessToken: session.accessToken,
+    }),
   ]);
 
   if (!filesRes.ok) {
-    res.status(200).json({
+    res.status(filesRes.status >= 400 ? filesRes.status : 500).json({
       ok: false,
       backend: 'supabase',
       files: {},
       accounts: [],
-      warning: filesRes.error,
+      error: filesRes.error,
     });
     return;
   }
@@ -31,15 +41,15 @@ export default async function handler(req, res) {
     }
   }
 
-  const accounts = (Array.isArray(accRes.data) ? accRes.data : []).map((a) => ({
-    email: a.email,
-    storageDir: a.storage_dir || 'player',
-    role: a.role || 'player',
+  const accounts = (Array.isArray(profileRes.data) ? profileRes.data : []).map((p) => ({
+    email: p.email,
+    storageDir: p.storage_dir || 'player',
   }));
 
   res.status(200).json({
     ok: true,
     backend: 'supabase',
+    user: session.user,
     files,
     accounts,
   });

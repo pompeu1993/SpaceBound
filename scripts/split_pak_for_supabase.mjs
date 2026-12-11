@@ -38,19 +38,20 @@ loadDotEnv();
 
 async function uploadToSupabase(filePath, remoteName, contentType) {
   const url = (process.env.SUPABASE_URL || 'https://pcreesxwkfvknsgkmnju.supabase.co').replace(/\/+$/, '');
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
   if (!key) {
-    throw new Error('Defina SUPABASE_SERVICE_ROLE_KEY no arquivo .env para enviar ao Supabase Storage.');
+    throw new Error('Defina SUPABASE_SECRET_KEY (ou SUPABASE_SERVICE_ROLE_KEY) no arquivo .env para enviar ao Supabase Storage.');
   }
   const data = fs.readFileSync(filePath);
+  const headers = {
+    apikey: key,
+    'Content-Type': contentType,
+    'x-upsert': 'true',
+  };
+  if (key.startsWith('eyJ')) headers.Authorization = `Bearer ${key}`;
   const res = await fetch(`${url}/storage/v1/object/${BUCKET}/${remoteName}`, {
     method: 'POST',
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      'Content-Type': contentType,
-      'x-upsert': 'true',
-    },
+    headers,
     body: data,
   });
   if (!res.ok) {

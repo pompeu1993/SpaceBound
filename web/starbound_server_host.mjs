@@ -46,8 +46,8 @@ const battleCoord = startBattleCoordinator();
 const BRIDGE_PORT = Number(process.env.STARBOUND_BRIDGE_PORT || 21026);
 const STATUS_PORT = Number(process.env.STARBOUND_STATUS_PORT || 21027);
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const SUPABASE_ANON_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || '';
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const NODE_ID = process.env.SPACEBOUND_NODE_ID || `node-${os.hostname().toLowerCase().replace(/[^a-z0-9-]/g, '')}`;
 const RAW_CHUNK_BYTES = 120 * 1024;
 
@@ -369,14 +369,17 @@ function startSupabaseRealtimeBridge() {
   if (SUPABASE_SERVICE_ROLE_KEY) {
     const sendHeartbeat = () => {
       const count = serverReady && mod && mod._server_ws_client_count ? mod._server_ws_client_count() : clients.size;
+      const hbHeaders = {
+        apikey: SUPABASE_SERVICE_ROLE_KEY,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=minimal',
+      };
+      if (SUPABASE_SERVICE_ROLE_KEY.startsWith('eyJ')) {
+        hbHeaders.Authorization = `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`;
+      }
       fetch(`${SUPABASE_URL}/rest/v1/sb_server_nodes?on_conflict=node_id`, {
         method: 'POST',
-        headers: {
-          apikey: SUPABASE_SERVICE_ROLE_KEY,
-          Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-          'Content-Type': 'application/json',
-          Prefer: 'resolution=merge-duplicates,return=minimal',
-        },
+        headers: hbHeaders,
         body: JSON.stringify([{
           node_id: NODE_ID,
           server_name: 'SpaceBound - Principal',

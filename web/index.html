@@ -330,6 +330,7 @@
     <div class="toolbar">
       <button id="btn-mobile-mode" type="button" title="Ativar ou desativar controles touch">Touch: OFF</button>
       <button id="btn-clear-cache" type="button" title="Reinstalar dependências">Limpar Cache</button>
+      <button id="btn-logout" type="button" style="display:none" title="Encerrar sessão Supabase">Sair</button>
       <button id="btn-toggle-log" type="button">Console</button>
       <button id="btn-fullscreen" type="button">Tela Cheia</button>
     </div>
@@ -461,6 +462,7 @@
   </main>
 
   <script src="asset_cache.js?v=v18"></script>
+  <script src="supabase_auth.js?v=v18"></script>
   <script src="supabase_realtime.js?v=v18"></script>
   <script>
     const BUILD_VERSION = 'v18';
@@ -713,6 +715,10 @@
       window.location.reload();
     });
 
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      if (window.__SPACEBOUND_AUTH__) window.__SPACEBOUND_AUTH__.logout();
+    });
+
     document.getElementById('btn-fullscreen').addEventListener('click', () => {
       if (!document.fullscreenElement) {
         document.documentElement.requestFullscreen().catch(() => {});
@@ -772,7 +778,7 @@
 
     async function prefetchDbState() {
       try {
-        const res = await fetch('/api/db/state?t=' + Date.now());
+        const res = await fetch('/api/db/state?t=' + Date.now(), { credentials: 'same-origin' });
         if (res.ok) {
           const data = await res.json();
           if (data && data.files) return data.files;
@@ -855,6 +861,7 @@
         try {
           await fetch('/api/db/sync', {
             method: 'POST',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ files })
           });
@@ -1130,18 +1137,33 @@
         return;
       }
 
-      const [cfgRes, pakRes, dbFiles] = await Promise.all([
-        fetch('/api/config?t=' + Date.now()).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
-        fetch('/api/pak-info?t=' + Date.now()).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
-        prefetchDbState(),
+      const [cfgRes, pakRes] = await Promise.all([
+        fetch('/api/config?t=' + Date.now(), { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+        fetch('/api/pak-info?t=' + Date.now(), { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
       ]);
 
       runtimeConfig = cfgRes || {};
-      prefetchedDbFiles = dbFiles || {};
 
-      if (window.__SPACEBOUND_SUPABASE__ && runtimeConfig.supabaseUrl && runtimeConfig.supabaseAnonKey) {
-        window.__SPACEBOUND_SUPABASE__.configure(runtimeConfig);
+      if (window.__SPACEBOUND_SUPABASE__ && runtimeConfig.supabaseUrl && (runtimeConfig.supabasePublishableKey || runtimeConfig.supabaseAnonKey)) {
+        window.__SPACEBOUND_SUPABASE__.configure({
+          ...runtimeConfig,
+          supabaseAnonKey: runtimeConfig.supabasePublishableKey || runtimeConfig.supabaseAnonKey,
+        });
       }
+
+      // Em produção (Vercel + Supabase), exige sessão autenticada antes de acessar rotas protegidas /api/db/*
+      if (runtimeConfig.authRequired && window.__SPACEBOUND_AUTH__) {
+        await window.__SPACEBOUND_AUTH__.ensureSession(runtimeConfig, () => {
+          setLoaderProgress(12, 'Entre na sua conta para continuar');
+        });
+      }
+
+      const [dbFiles, cached] = await Promise.all([
+        prefetchDbState(),
+        window.__SPACEBOUND_CACHE__.checkInstalled(Number((pakRes && pakRes.size) || runtimeConfig.packedPakSize || 0)),
+      ]);
+
+      prefetchedDbFiles = dbFiles || {};
 
       pakInfo = {
         available: Boolean(pakRes && (pakRes.available || pakRes.url || pakRes.manifestUrl)),
@@ -1150,7 +1172,7 @@
         manifestUrl: (pakRes && pakRes.manifestUrl) || runtimeConfig.packedPakManifestUrl || null,
       };
 
-      cachedPakEntry = await window.__SPACEBOUND_CACHE__.checkInstalled(pakInfo.size || 0);
+      cachedPakEntry = cached;
       if (cachedPakEntry) {
         window.__STARBOUND_TEST_STATE__.opfsCachedOnLoad = true;
       }

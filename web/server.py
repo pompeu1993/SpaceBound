@@ -468,7 +468,7 @@ class StarboundWebHandler(http.server.SimpleHTTPRequestHandler):
 
         if parsed_path == "/api/config":
             supa_url = get_env("SUPABASE_URL", "https://pcreesxwkfvknsgkmnju.supabase.co")
-            supa_anon = get_env("SUPABASE_ANON_KEY", "")
+            supa_pub = get_env("SUPABASE_PUBLISHABLE_KEY") or get_env("SUPABASE_ANON_KEY", "")
             pak_url = get_env("PACKED_PAK_URL", "")
             pak_manifest = get_env("PACKED_PAK_MANIFEST_URL", "")
             game_ws_url = get_env("GAME_WS_URL", "")
@@ -476,7 +476,9 @@ class StarboundWebHandler(http.server.SimpleHTTPRequestHandler):
                 "gameName": "SpaceBound",
                 "buildVersion": "v18",
                 "supabaseUrl": supa_url,
-                "supabaseAnonKey": supa_anon,
+                "supabasePublishableKey": supa_pub,
+                "supabaseAnonKey": supa_pub,
+                "authRequired": False,
                 "packedPakUrl": pak_url,
                 "packedPakManifestUrl": pak_manifest,
                 "packedPakSize": LOCAL_PAK_PATH.stat().st_size if LOCAL_PAK_PATH.is_file() else 0,

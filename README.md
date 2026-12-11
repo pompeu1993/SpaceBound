@@ -26,10 +26,15 @@ Isso particiona `packed.pak` em blocos de 40 MB e envia para o bucket público `
 ### 3. Configurar Variáveis de Ambiente no Vercel
 Conecte o repositório `https://github.com/pompeu1993/SpaceBound.git` no Vercel e configure:
 - `SUPABASE_URL` = `https://pcreesxwkfvknsgkmnju.supabase.co`
-- `SUPABASE_ANON_KEY` = *(Anon Key do Supabase)*
-- `SUPABASE_SERVICE_ROLE_KEY` = *(Service Role Key do Supabase)*
+- `SUPABASE_PUBLISHABLE_KEY` = *(chave `sb_publishable_...` do Supabase — ou `SUPABASE_ANON_KEY` legada)*
+- `SUPABASE_SECRET_KEY` = *(chave `sb_secret_...` do Supabase — ou `SUPABASE_SERVICE_ROLE_KEY` legada, apenas no servidor)*
 - `PACKED_PAK_MANIFEST_URL` = `https://pcreesxwkfvknsgkmnju.supabase.co/storage/v1/object/public/spacebound-assets/packed_manifest.json` *(ou `PACKED_PAK_URL`)*
 - `PACKED_PAK_SIZE` = `902276966`
+
+### Autenticação e Rotas Protegidas (Supabase Auth + RLS)
+- **Rotas Auth:** `/api/auth/login`, `/api/auth/signup`, `/api/auth/recover`, `/api/auth/me` e `/api/auth/logout` utilizam cookies `HttpOnly; SameSite=Lax; Secure` e validam o JWT diretamente no servidor Supabase (`/auth/v1/user`) com rotação automática de `refresh_token`.
+- **Rotas Protegidas:** `/api/db/state` e `/api/db/sync` exigem sessão autenticada (`401` se não autenticado) e consultam o Postgres com o JWT do próprio usuário, garantindo isolamento por linha via RLS (`(select auth.uid()) = user_id`).
+- **Admin:** `/api/db/reset` exige `app_metadata.role = "admin"` (nunca `user_metadata`) ou `X-Admin-Token`.
 
 ### 4. Conectar o Servidor do Universo Multiplayer ao Supabase
 Com o `.env` preenchido, inicie o servidor dedicado:

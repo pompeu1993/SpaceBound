@@ -1,4 +1,8 @@
-import { setCommonHeaders, supabaseRest } from '../_supabase.js';
+import { readJsonBody, setCommonHeaders, supabaseRest } from '../_supabase.js';
+import { requireAuth } from '../_auth.js';
+
+const MAX_FILES_PER_SYNC = 48;
+const MAX_B64_LENGTH = 3 * 1024 * 1024; // ~2.2 MB decodificado
 
 export default async function handler(req, res) {
   setCommonHeaders(res, 'no-store');
@@ -8,12 +12,15 @@ export default async function handler(req, res) {
     return;
   }
 
-  let body = req.body;
-  if (typeof body === 'string') {
-    try { body = JSON.parse(body); } catch { body = {}; }
-  }
+  // Rota protegida: exige sessão válida no Supabase Auth
+  const session = await requireAuth(req, res);
+  if (!session) return;
+
+  const body = readJsonBody(req);
   const files = (body && typeof body.files === 'object' && body.files) ? body.files : {};
-  const entries = Object.entries(files).filter(([p, v]) => typeof p === 'string' && p.startsWith('/storage/') && typeof v === 'string');
+  const entries = Object.entries(files)
+    .filter(([p, v]) => typeof p === 'string' && p.startsWith('/storage/') && !p.includes('..') && typeof v === 'string' && v.length <= MAX_B64_LENGTH)
+    .slice(0, MAX_FILES_PER_SYNC);
 
   if (!entries.length) {
     res.status(200).json({ ok: true, backend: 'supabase', synced: 0 });
@@ -21,60 +28,34 @@ export default async function handler(req, res) {
   }
 
   const nowIso = new Date().toISOString();
-  const fileRows = [];
-  const accountRows = [];
+  const fileRows = entries.map(([fpath, b64]) => ({
+    user_id: session.user.id,
+    path: fpath,
+    content_b64: b64,
+    size_bytes: Math.floor((b64.length * 3) / 4),
+    updated_at: nowIso,
+  }));
 
-  for (const [fpath, b64] of entries) {
-    const sizeBytes = Math.floor((b64.length * 3) / 4);
-    fileRows.push({
-      path: fpath,
-      content_b64: b64,
-      size_bytes: sizeBytes,
-      updated_at: nowIso,
-    });
-
-    if (fpath === '/storage/accounts_db.json') {
-      try {
-        const decoded = Buffer.from(b64, 'base64').toString('utf8');
-        const accJson = JSON.parse(decoded);
-        for (const [email, info] of Object.entries(accJson.accounts || {})) {
-          const cleanEmail = String(email || '').trim().toLowerCase();
-          if (!cleanEmail) continue;
-          accountRows.push({
-            email: cleanEmail,
-            password_hash: String(info.passwordHash || ''),
-            storage_dir: String(info.storageDir || 'player'),
-            role: cleanEmail === 'admin@teste.com' ? 'admin' : 'player',
-            updated_at: nowIso,
-          });
-        }
-      } catch {}
-    }
-  }
-
-  const saveFiles = await supabaseRest('sb_storage_files?on_conflict=path', {
+  // Upsert executado com o JWT do próprio usuário -> RLS USING + WITH CHECK garante auth.uid() = user_id
+  const saveFiles = await supabaseRest('sb_storage_files?on_conflict=user_id,path', {
     method: 'POST',
+    userAccessToken: session.accessToken,
     body: fileRows,
     prefer: 'resolution=merge-duplicates,return=minimal',
   });
 
   if (!saveFiles.ok) {
-    res.status(500).json({ ok: false, backend: 'supabase', error: saveFiles.error });
-    return;
-  }
-
-  if (accountRows.length) {
-    await supabaseRest('sb_accounts?on_conflict=email', {
-      method: 'POST',
-      body: accountRows,
-      prefer: 'resolution=merge-duplicates,return=minimal',
+    res.status(saveFiles.status >= 400 ? saveFiles.status : 500).json({
+      ok: false,
+      backend: 'supabase',
+      error: saveFiles.error,
     });
+    return;
   }
 
   res.status(200).json({
     ok: true,
     backend: 'supabase',
     synced: fileRows.length,
-    accountsSynced: accountRows.length,
   });
 }
