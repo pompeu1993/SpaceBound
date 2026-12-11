@@ -1,0 +1,15 @@
+{
+  "scriptConfig" : {
+    "offeredQuests" : [],
+    "turnInQuests" : [],
+    "dialog" : {
+      "converse" : {
+        "default" : {
+          "default" : [
+            "Bem-vindo a SpawnPlanet! Pegue contratos de Caça, Mineração e Fabricação com o Coordenador de Missões na praça."
+          ]
+        }
+      }
+    }
+  }
+}

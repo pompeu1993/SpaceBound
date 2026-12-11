@@ -1,0 +1,14 @@
+{
+  "vrtutorial" : {
+    "primaryDungeon" : "techchallenge_dash",
+    "threatLevel" : 1,
+    "gravity" : 80,
+    "worldSize" : [2000, 2000],
+    "dungeonBaseHeight" : 1000,
+    "dungeonSurfaceHeight" : 810,
+    "ambientLightLevel" : [95, 110, 145],
+    "ambientNoises" : "/sfx/environmental/space_loop4.ogg",
+    "musicTrack" : "/music/planetarium.ogg",
+    "environmentStatusEffects" : ["dontstarve"]
+  }
+}

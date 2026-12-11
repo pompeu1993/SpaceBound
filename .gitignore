@@ -1,0 +1,34 @@
+# Segredos e ambiente local
+.env
+.env.local
+.env.*.local
+
+# Pacote grande de assets (~860 MB — excede limite de 100 MB do GitHub; hospede via Supabase Storage/R2)
+web/packed.pak
+pak_parts/
+
+# Repositório upstream / toolchain / builds locais gigantes
+OpenStarbound/
+build-web/
+deps/
+tools/
+analysis/
+node_modules/
+
+# Dados de execução local, certificados, bancos SQLite e logs
+web/server_storage/
+web/starbound_local.db
+web/.cert/
+web/.chrome_test_profile/
+web/test_screenshots/
+web/__pycache__/
+web/test_screenshot_*.png
+web/test_report.json
+web/*.log
+web/*.log.err
+*.log
+__pycache__/
+*.pyc
+
+# Duplicata na raiz (a trilha oficial já está em web/audio/ncpd_prowl.mp3)
+Cyberpunk 2077 OST - NCPD Prowl - Yolo SOLO.mp3

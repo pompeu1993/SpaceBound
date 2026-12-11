@@ -1,0 +1,33 @@
+{
+  "type" : "vrinstructor",
+  "baseType" : "outpostcivilian",
+  "displayTitle" : "Instrutor VR - Simulador de Nave",
+  "identity" : {
+    "name" : "Instrutor VR (S.A.I.L.)",
+    "gender" : "male"
+  },
+  "scripts" : [ "/npcs/outpost/vrinstructor.lua" ],
+  "initialScriptDelta" : 10,
+  "scriptConfig" : {
+    "uniqueId" : "spacebound_vrinstructor",
+    "offeredQuests" : [],
+    "turnInQuests" : []
+  },
+  "items" : {
+    "override" : [
+      [0, [
+          {
+            "head" : [ { "name" : "pilothead", "parameters" : { "colorIndex" : 8 } } ],
+            "chest" : [ { "name" : "pilotchest", "parameters" : { "colorIndex" : 8 } } ],
+            "legs" : [ { "name" : "pilotlegs", "parameters" : { "colorIndex" : 8 } } ]
+          }
+        ] ]
+    ]
+  },
+  "statusControllerSettings" : {
+    "stats" : {
+      "maxHealth" : { "baseValue" : 10000.0 },
+      "invulnerable" : { "baseValue" : 1.0 }
+    }
+  }
+}

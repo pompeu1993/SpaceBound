@@ -1,0 +1,45 @@
+{
+  "type" : "shipdealer",
+  "baseType" : "outpostcivilian",
+
+  "displayTitle" : "Vendedor de Naves",
+
+  "identity" : {
+    "name" : "Capitão Marcos (Naves)",
+    "gender" : "male"
+  },
+
+  "scripts" : [
+    "/npcs/outpost/shipdealer.lua"
+  ],
+
+  "initialScriptDelta" : 10,
+
+  "scriptConfig" : {
+    "uniqueId" : "spacebound_shipdealer",
+    "interactAction" : "ScriptPane",
+    "interactData" : "/interface/scripted/shipshop/shipshop.config",
+    "offeredQuests" : [],
+    "turnInQuests" : []
+  },
+
+  "items" : {
+    "override" : [
+      [0, [
+          {
+            "head" : [ { "name" : "captainshead", "parameters" : { "colorIndex" : 1 } } ],
+            "chest" : [ { "name" : "neochest", "parameters" : { "colorIndex" : 8 } } ],
+            "legs" : [ { "name" : "neolegs", "parameters" : { "colorIndex" : 8 } } ],
+            "back" : [ { "name" : "simplecapeback", "parameters" : { "colorIndex" : 8 } } ]
+          }
+        ] ]
+    ]
+  },
+
+  "statusControllerSettings" : {
+    "stats" : {
+      "maxHealth" : { "baseValue" : 10000.0 },
+      "invulnerable" : { "baseValue" : 1.0 }
+    }
+  }
+}

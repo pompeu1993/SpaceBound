@@ -1,0 +1,12 @@
+{
+  "shortdescription" : "Expresso Infinito",
+  "description" : "Loja de conveniência intergaláctica em SpawnPlanet.",
+  "interactData" : {
+    "paneLayoutOverride" : {
+      "windowtitle" : {
+        "title" : " Expresso Infinito",
+        "subtitle" : " ^#b9b5b2;Combustível, suprimentos e itens básicos"
+      }
+    }
+  }
+}

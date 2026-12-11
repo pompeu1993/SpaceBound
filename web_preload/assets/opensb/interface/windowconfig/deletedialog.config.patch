@@ -1,0 +1,7 @@
+{
+  "areYouSure" : {
+    "value" : "Tem certeza de que deseja\nexcluir seu personagem?"
+  },
+  "delete" : { "caption" : "Excluir" },
+  "cancel" : { "caption" : "Cancelar" }
+}

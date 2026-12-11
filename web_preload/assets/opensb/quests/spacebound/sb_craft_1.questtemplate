@@ -1,0 +1,13 @@
+{
+  "id" : "sb_craft_1",
+  "title" : "[Fabricação] Suprimentos - 10 Tochas",
+  "text" : "Fabrique e entregue 10 Tochas ao Coordenador de Missões em SpawnPlanet para receber 300 Pixels.",
+  "completionText" : "Suprimentos fabricados e entregues!",
+  "moneyRange" : [300, 300],
+  "canBeAbandoned" : true,
+  "script" : "/quests/spacebound/sb_tradepost.lua",
+  "scriptConfig" : {
+    "contractId" : "sb_craft_1",
+    "objectiveText" : "Fabrique 10 Tochas e entregue em SpawnPlanet"
+  }
+}

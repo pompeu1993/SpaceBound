@@ -1,0 +1,12 @@
+{
+  "shortdescription" : "Mineradora Ursa",
+  "description" : "Minérios, barras metálicas e ferramentas de mineração.",
+  "interactData" : {
+    "paneLayoutOverride" : {
+      "windowtitle" : {
+        "title" : "Mineradora Ursa",
+        "subtitle" : "Venda de minérios e picaretas"
+      }
+    }
+  }
+}

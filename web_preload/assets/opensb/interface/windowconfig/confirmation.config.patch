@@ -1,0 +1,7 @@
+{
+  "paneLayout" : {
+    "windowtitle" : { "title" : "Confirmação" },
+    "ok" : { "caption" : "Confirmar" },
+    "cancel" : { "caption" : "Cancelar" }
+  }
+}

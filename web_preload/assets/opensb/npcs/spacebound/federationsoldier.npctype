@@ -1,0 +1,41 @@
+{
+  "type" : "federationsoldier",
+  "baseType" : "hostile",
+  "displayTitle" : "Soldado da Federação Galáctica",
+  "damageTeamType" : "enemy",
+  "damageTeam" : 99,
+  "levelVariance" : [0, 1],
+  "dropPools" : [ "money" ],
+
+  "scriptConfig" : {
+    "behaviorConfig" : {
+      "friendlyNpcTypes" : [ "federationsoldier", "federationpatrol" ]
+    },
+    "dialog" : {
+      "attack" : {
+        "default" : {
+          "default" : [
+            "Polícia da Federação Galáctica! Renda-se agora!",
+            "Criminoso localizado! Abrindo fogo!",
+            "Você está preso em nome da Federação Galáctica!",
+            "Reforços da Federação chegando na sua posição!",
+            "Pare imediatamente ou será abatido!"
+          ]
+        }
+      }
+    }
+  },
+
+  "items" : {
+    "override" : [
+      [0, [
+          {
+            "head" : [ { "name" : "peacekeeperhead", "parameters" : { "colorIndex" : 8 } } ],
+            "chest" : [ { "name" : "peacekeeperchest", "parameters" : { "colorIndex" : 8 } } ],
+            "legs" : [ { "name" : "peacekeeperpants", "parameters" : { "colorIndex" : 8 } } ],
+            "primary" : [ "npcassaultrifle" ]
+          }
+        ] ]
+    ]
+  }
+}

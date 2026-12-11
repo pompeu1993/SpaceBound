@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content" />
+  <meta name="theme-color" content="#050811" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SpaceBound" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <title>SpaceBound</title>
+  <script src="coi-serviceworker.js"></script>
+  <style>
+    :root {
+      --bg-dark: #050811;
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border-glow: rgba(56, 189, 248, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      background: var(--bg-dark);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Barra superior discreta (oculta por padrão; abre com F8 no PC ou ☰ no mobile) */
+    header {
+      height: 42px;
+      padding: 0 14px;
+      background: rgba(6, 10, 20, 0.92);
+      border-bottom: 1px solid var(--border-glow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 25;
+    }
+
+    body.mobile-header-hidden header {
+      display: none;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 1.5px;
+      color: #f8fafc;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button,
+    .file-label {
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button:hover:not(:disabled),
+    .file-label:hover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.16);
+    }
+
+    button.primary,
+    .file-label.primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    main {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    body:not(.mobile-header-hidden) main {
+      height: calc(100dvh - 42px);
+    }
+
+    #canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #000;
+      outline: none;
+    }
+
+    /* =====================================================================
+       Tela de Carregamento Principal — Limpa, Minimalista e Sem Ruídos
+       ===================================================================== */
+    #launcher-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(30, 58, 138, 0.32) 0%, rgba(5, 8, 17, 0.96) 62%, #03050c 100%);
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    #launcher-overlay.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #launcher-overlay::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(1.5px 1.5px at 14% 22%, rgba(224, 242, 254, 0.7), transparent),
+        radial-gradient(1px 1px at 82% 18%, rgba(186, 230, 253, 0.6), transparent),
+        radial-gradient(1.5px 1.5px at 73% 76%, rgba(125, 211, 252, 0.55), transparent),
+        radial-gradient(1px 1px at 26% 80%, rgba(248, 250, 252, 0.5), transparent),
+        radial-gradient(1.2px 1.2px at 48% 12%, rgba(147, 197, 253, 0.55), transparent),
+        radial-gradient(1px 1px at 91% 52%, rgba(224, 242, 254, 0.5), transparent),
+        radial-gradient(1.2px 1.2px at 9% 60%, rgba(186, 230, 253, 0.45), transparent);
+      pointer-events: none;
+      opacity: 0.85;
+    }
+
+    .loader-box {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 20px;
+    }
+
+    .loader-emblem {
+      position: relative;
+      width: 84px;
+      height: 84px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .loader-emblem::before {
+      content: "";
+      position: absolute;
+      inset: -10px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      border-top-color: rgba(56, 189, 248, 0.85);
+      border-right-color: rgba(99, 102, 241, 0.45);
+      animation: sb-spin 2.2s linear infinite;
+    }
+
+    .loader-emblem img {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      box-shadow: 0 0 36px rgba(56, 189, 248, 0.28);
+    }
+
+    @keyframes sb-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loader-title {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 5px;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #ffffff 0%, #bae6fd 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      user-select: none;
+    }
+
+    .loader-progress {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 6px;
+      background: rgba(148, 163, 184, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 4%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0284c7, #38bdf8, #818cf8);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+      transition: width 0.2s ease-out;
+    }
+
+    .progress-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--muted);
+      letter-spacing: 0.2px;
+    }
+
+    #progress-pct {
+      color: #e2e8f0;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    /* Bloco fallback (só aparece se packed.pak não existir no servidor OU em HTTP LAN sem HTTPS) */
+    .loader-fallback {
+      display: none;
+      width: 100%;
+      margin-top: 6px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      font-size: 12.5px;
+      color: #cbd5e1;
+      line-height: 1.5;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .loader-fallback.visible {
+      display: flex;
+    }
+
+    .loader-fallback-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    #console-drawer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 200px;
+      background: rgba(6, 10, 19, 0.96);
+      border-top: 1px solid var(--border-glow);
+      padding: 10px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      overflow-y: auto;
+      z-index: 40;
+      display: none;
+      white-space: pre-wrap;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+  </style>
+  <link rel="stylesheet" href="mobile.css?v=v18" />
+  <link rel="stylesheet" href="battle.css?v=v18" />
+  <link rel="stylesheet" href="admin_panel.css?v=v18" />
+</head>
+
+<body class="mobile-header-hidden">
+  <header>
+    <div class="brand">
+      <img src="icon.svg" alt="" width="20" height="20" style="border-radius:4px" />
+      <span>SPACEBOUND</span>
+    </div>
+    <div class="toolbar">
+      <button id="btn-mobile-mode" type="button" title="Ativar ou desativar controles touch">Touch: OFF</button>
+      <button id="btn-clear-cache" type="button" title="Reinstalar dependências">Limpar Cache</button>
+      <button id="btn-toggle-log" type="button">Console</button>
+      <button id="btn-fullscreen" type="button">Tela Cheia</button>
+    </div>
+  </header>
+
+  <main>
+    <canvas id="canvas" width="1280" height="720" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+    <div id="mobile-toast" aria-live="polite"></div>
+
+    <!-- Aviso suave de orientação retrato (não bloqueante) -->
+    <div id="mobile-rotate-hint">
+      <span>📱 Gire para horizontal para jogar melhor</span>
+      <button id="mobile-rotate-fs" class="primary" type="button">Tela Cheia</button>
+      <button id="mobile-rotate-dismiss" type="button" aria-label="Fechar aviso">✕</button>
+    </div>
+
+    <!-- Barra de Teclado Virtual Nativo (Login, Personagem, Chat) -->
+    <div id="mobile-kbd-bar" role="dialog" aria-label="Teclado Mobile">
+      <input id="mobile-kbd-input" type="text" placeholder="Digite aqui (E-mail, Senha, Chat)..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="send" />
+      <button id="mkbd-bksp" class="mkbd-btn" type="button" title="Apagar">⌫</button>
+      <button id="mkbd-clear" class="mkbd-btn" type="button" title="Limpar campo inteiro">🗑</button>
+      <button id="mkbd-enter" class="mkbd-btn send" type="button" title="Confirmar / Enviar">↵</button>
+      <button id="mkbd-close" class="mkbd-btn" type="button" title="Fechar teclado">✕</button>
+    </div>
+
+    <!-- HUD de Controles Touch Mobile -->
+    <div id="mobile-hud" aria-label="Controles Mobile">
+      <div class="mhud-top-left mhud-interactive">
+        <button class="mhud-mini-btn" data-tap-key="Esc" type="button" title="Menu / Voltar (Esc)">Esc</button>
+        <button class="mhud-mini-btn mhud-gameplay-only" data-tap-key="I" type="button" title="Inventário (I)">🎒</button>
+        <button class="mhud-mini-btn mhud-gameplay-only" data-tap-key="C" type="button" title="Crafting (C)">🔨</button>
+        <button id="mhud-btn-chat" class="mhud-mini-btn mhud-gameplay-only" type="button" title="Abrir Chat">💬</button>
+        <button id="mhud-btn-kbd" class="mhud-mini-btn" type="button" title="Abrir Teclado Virtual">⌨️</button>
+      </div>
+
+      <div class="mhud-top-right mhud-interactive">
+        <button id="mhud-btn-zoom-out" class="mhud-mini-btn mhud-gameplay-only" type="button" title="Diminuir Zoom">🔍-</button>
+        <button id="mhud-btn-zoom-in" class="mhud-mini-btn mhud-gameplay-only" type="button" title="Aumentar Zoom">🔍+</button>
+        <button id="mhud-btn-toggle-controls" class="mhud-mini-btn mhud-gameplay-only active" type="button" title="Mostrar ou ocultar controles">🎮</button>
+        <button id="mhud-btn-fullscreen" class="mhud-mini-btn" type="button" title="Tela Cheia">⛶</button>
+        <button id="mhud-btn-header" class="mhud-mini-btn" type="button" title="Menu">☰</button>
+      </div>
+
+      <div class="mhud-controls-layer mhud-gameplay-only">
+        <div class="mhud-left-cluster">
+          <div class="mhud-left-modifiers mhud-interactive">
+            <button id="mhud-btn-shift" class="mhud-pill-toggle" type="button" title="Modo precisão 1x1 (Shift)">1×1</button>
+            <button id="mhud-btn-highlight" class="mhud-pill-toggle" type="button" title="Destacar objetos (Alt)">🔍</button>
+          </div>
+          <div id="mhud-joystick" class="mhud-joystick-base mhud-interactive" aria-label="Mover personagem">
+            <span class="mhud-joy-dir up">▲</span>
+            <span class="mhud-joy-dir down">▼</span>
+            <span class="mhud-joy-dir left">◄</span>
+            <span class="mhud-joy-dir right">►</span>
+            <div id="mhud-joystick-knob" class="mhud-joystick-knob"></div>
+          </div>
+        </div>
+
+        <div class="mhud-hotbar mhud-interactive" aria-label="Atalhos da barra rápida">
+          <button class="mhud-slot-btn" data-tap-key="1" type="button">1</button>
+          <button class="mhud-slot-btn" data-tap-key="2" type="button">2</button>
+          <button class="mhud-slot-btn" data-tap-key="3" type="button">3</button>
+          <button class="mhud-slot-btn" data-tap-key="4" type="button">4</button>
+          <button class="mhud-slot-btn" data-tap-key="5" type="button">5</button>
+          <button class="mhud-slot-btn" data-tap-key="6" type="button">6</button>
+          <button class="mhud-slot-btn mm-btn" data-tap-key="R" type="button" title="Matter Manipulator (R)">MM</button>
+          <button class="mhud-slot-btn" data-tap-key="X" type="button" title="Alternar barra (X)">↔</button>
+        </div>
+
+        <div class="mhud-right-cluster">
+          <button id="mhud-btn-mode" class="mhud-mode-switch mhud-interactive" type="button">
+            ⛏️ ESQ (Primário)
+          </button>
+          <div class="mhud-action-grid">
+            <button id="mhud-btn-altfire" class="mhud-act-btn mhud-btn-altfire mhud-interactive" type="button">
+              <span>DIR</span>
+              <span class="sub">Alt</span>
+            </button>
+            <button id="mhud-btn-tech" class="mhud-act-btn mhud-btn-tech mhud-interactive" type="button">
+              <span>TECH</span>
+              <span class="sub">F</span>
+            </button>
+            <button id="mhud-btn-interact" class="mhud-act-btn mhud-btn-interact mhud-interactive" type="button">
+              <span>USAR</span>
+              <span class="sub">E</span>
+            </button>
+            <button id="mhud-btn-jump" class="mhud-act-btn mhud-btn-jump mhud-interactive" type="button">
+              <span>PULAR</span>
+              <span class="sub">↑</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tela de Carregamento Limpa e Minimalista -->
+    <div id="launcher-overlay">
+      <div class="loader-box">
+        <div class="loader-emblem">
+          <img src="icon.svg" alt="SpaceBound" />
+        </div>
+        <div class="loader-title">SPACEBOUND</div>
+        <div class="loader-progress">
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progress-fill"></div>
+          </div>
+          <div class="progress-meta">
+            <span id="progress-label">Carregando SpaceBound...</span>
+            <span id="progress-pct">0%</span>
+          </div>
+        </div>
+
+        <div id="loader-fallback" class="loader-fallback">
+          <div id="loader-fallback-msg"></div>
+          <div class="loader-fallback-actions" id="loader-fallback-actions">
+            <label class="file-label primary" for="pak-file-input" id="lbl-pick-pak" style="display:none">
+              Selecionar packed.pak
+            </label>
+            <input id="pak-file-input" type="file" accept=".pak" />
+            <button id="btn-retry-load" class="primary" type="button" style="display:none">
+              Tentar Novamente
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="console-drawer"></div>
+  </main>
+
+  <script src="asset_cache.js?v=v18"></script>
+  <script src="supabase_realtime.js?v=v18"></script>
+  <script>
+    const BUILD_VERSION = 'v18';
+    const URL_PARAMS = new URLSearchParams(window.location.search);
+    const IS_TEST_MODE = URL_PARAMS.get('autorun') === '1' || URL_PARAMS.get('test') === '1';
+    const IS_DEBUG_LOGS = IS_TEST_MODE || URL_PARAMS.get('debug') === '1';
+
+    window.__STARBOUND_TEST_STATE__ = {
+      buildVersion: BUILD_VERSION,
+      runtimeReady: false,
+      pakCheckDone: false,
+      opfsSupported: Boolean(navigator.storage && navigator.storage.getDirectory),
+      opfsCachedOnLoad: false,
+      opfsSavedAfterDownload: false,
+      usedOpfsCache: false,
+      pakHttpDownloads: 0,
+      callMainStarted: false,
+      openglInitialized: false,
+      splashReached: false,
+      rootFullyLoaded: false,
+      titleScreenReached: false,
+      optionsMenuOpened: false,
+      loginScreenOpened: false,
+      accountRegistered: false,
+      passwordReset: false,
+      loggedInEmail: null,
+      charSelectionOpened: false,
+      charCreationOpened: false,
+      serverSelectionOpened: false,
+      principalServerConnected: false,
+      newPlayerEquipped: false,
+      spawnedOnShip: false,
+      starterWorldCoord: null,
+      revivedAtPlanet: null,
+      currentWorldWarped: null,
+      localDbRestoredFiles: 0,
+      localDbSyncedCount: 0,
+      fatalError: null,
+      logs: []
+    };
+
+    // Otimização GPU Mobile: preserva buffer apenas em modo de diagnóstico
+    let activeGlContext = null;
+    const origGetContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+      if (type === 'webgl2' || type === 'webgl' || type === 'experimental-webgl') {
+        attrs = Object.assign({}, attrs || {}, {
+          preserveDrawingBuffer: IS_TEST_MODE,
+          antialias: false,
+          alpha: false,
+          depth: false,
+          stencil: false,
+          powerPreference: 'high-performance'
+        });
+      }
+      const ctx = origGetContext.call(this, type, attrs);
+      if (ctx && (type === 'webgl2' || type === 'webgl')) {
+        activeGlContext = ctx;
+      }
+      return ctx;
+    };
+
+    window.__sampleCanvasPixels__ = function () {
+      const c = document.getElementById('canvas');
+      if (!c) return { error: 'no canvas' };
+      const gl = activeGlContext || c.getContext('webgl2', { preserveDrawingBuffer: true });
+      if (!gl) return { error: 'no webgl2 context' };
+      const w = c.width || 1280;
+      const h = c.height || 720;
+      const buf = new Uint8Array(4);
+      let nonBlack = 0, totalSampled = 0, lumaSum = 0;
+      const sampleColors = [];
+      for (let iy = 1; iy <= 8; iy++) {
+        for (let ix = 1; ix <= 12; ix++) {
+          const x = Math.floor((w * ix) / 13);
+          const y = Math.floor((h * iy) / 9);
+          gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+          totalSampled++;
+          const r = buf[0], g = buf[1], b = buf[2], a = buf[3];
+          lumaSum += 0.299 * r + 0.587 * g + 0.114 * b;
+          if (r > 2 || g > 2 || b > 2) {
+            nonBlack++;
+            if (sampleColors.length < 8) sampleColors.push({ x, y, r, g, b, a });
+          }
+        }
+      }
+      return {
+        width: w,
+        height: h,
+        totalSampled,
+        nonBlackPixels: nonBlack,
+        avgLuma: Number((lumaSum / Math.max(1, totalSampled)).toFixed(2)),
+        sampleColors
+      };
+    };
+
+    const consoleDrawer = document.getElementById('console-drawer');
+    const progressFill = document.getElementById('progress-fill');
+    const progressLabel = document.getElementById('progress-label');
+    const progressPct = document.getElementById('progress-pct');
+    const launcherOverlay = document.getElementById('launcher-overlay');
+    const loaderFallback = document.getElementById('loader-fallback');
+    const loaderFallbackMsg = document.getElementById('loader-fallback-msg');
+    const lblPickPak = document.getElementById('lbl-pick-pak');
+    const btnRetryLoad = document.getElementById('btn-retry-load');
+    const pakFileInput = document.getElementById('pak-file-input');
+    const canvas = document.getElementById('canvas');
+
+    function setLoaderProgress(pct, label) {
+      const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+      progressFill.style.width = `${clamped.toFixed(1)}%`;
+      progressPct.textContent = `${Math.round(clamped)}%`;
+      if (label) progressLabel.textContent = label;
+    }
+
+    function showFallback(message, { showFilePicker = false, showRetry = false } = {}) {
+      loaderFallbackMsg.textContent = message;
+      lblPickPak.style.display = showFilePicker ? 'inline-flex' : 'none';
+      btnRetryLoad.style.display = showRetry ? 'inline-flex' : 'none';
+      loaderFallback.classList.add('visible');
+    }
+
+    function hideFallback() {
+      loaderFallback.classList.remove('visible');
+    }
+
+    let logQueue = [];
+    let logTimer = null;
+    const consoleLines = [];
+    let consoleDirty = false;
+    function renderConsoleDrawerIfVisible() {
+      if (consoleDrawer.style.display === 'block' && consoleDirty) {
+        consoleDrawer.textContent = consoleLines.join('');
+        consoleDrawer.scrollTop = consoleDrawer.scrollHeight;
+        consoleDirty = false;
+      }
+    }
+    function flushRemoteLogs() {
+      logTimer = null;
+      if (!logQueue.length) return;
+      const batch = logQueue.splice(0, logQueue.length);
+      fetch('/api/client-log', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lines: batch })
+      }).catch(() => {});
+    }
+
+    let dbLoadedCount = 0;
+    const TOTAL_DBS_APPROX = 36;
+
+    function appendLog(text) {
+      const str = String(text);
+      const line = `[${new Date().toLocaleTimeString()}] ${str}\n`;
+      consoleLines.push(line);
+      if (consoleLines.length > 400) consoleLines.shift();
+      consoleDirty = true;
+      if (consoleDrawer.style.display === 'block') renderConsoleDrawerIfVisible();
+      if (IS_DEBUG_LOGS) console.log(str);
+
+      const st = window.__STARBOUND_TEST_STATE__;
+      st.logs.push(str);
+      if (st.logs.length > 500) st.logs.shift();
+
+      if (str.includes('OpenGL version:')) st.openglInitialized = true;
+      if (str.includes('Carregando bancos de dados') || str.includes('Loading assets from')) st.splashReached = true;
+
+      if (str.includes('Root: Loaded ') && !str.includes('Loaded everything')) {
+        dbLoadedCount++;
+        const pct = Math.min(98, 72 + (dbLoadedCount / TOTAL_DBS_APPROX) * 26);
+        setLoaderProgress(pct, 'Carregando SpaceBound...');
+      }
+      if (str.includes('Done fully loading Root') || str.includes('Loaded everything in')) {
+        st.rootFullyLoaded = true;
+      }
+      if (str.includes('Menu Principal (TitleScreen) inicializado com sucesso!')) {
+        st.titleScreenReached = true;
+        setLoaderProgress(100, 'SpaceBound pronto!');
+        launcherOverlay.classList.add('fade-out');
+        setTimeout(() => { launcherOverlay.style.display = 'none'; }, 480);
+        canvas.focus();
+      }
+      if (str.includes('Menu de Opcoes (OptionsMenu) aberto com sucesso!')) st.optionsMenuOpened = true;
+      if (str.includes('TitleScreen: Botao START GAME ocultado')) st.startGameHidden = true;
+      if (str.includes('TitleScreen: Botao JOIN GAME renomeado para FAZER LOGIN')) st.loginButtonRenamed = true;
+      if (str.includes('TitleScreen: Tela de Login aberta com sucesso!')) st.loginScreenOpened = true;
+      if (str.includes('TitleScreen: Nova conta cadastrada no banco local:')) st.accountRegistered = true;
+      if (str.includes('TitleScreen: Senha redefinida para conta local')) st.passwordReset = true;
+      if (str.includes('TitleScreen: Login efetuado com sucesso para ')) {
+        const m = str.match(/Login efetuado com sucesso para ([^\s(]+)/);
+        st.loggedInEmail = m ? m[1] : 'logged_in';
+        if (window.__SPACEBOUND_ADMIN__) window.__SPACEBOUND_ADMIN__.refresh();
+      }
+      if (str.includes('TitleScreen: Tela de Selecao de Personagem aberta para')) st.charSelectionOpened = true;
+      if (str.includes('TitleScreen: Tela de Criacao de Personagem aberta para')) st.charCreationOpened = true;
+      if (str.includes('TitleScreen: Tela de Selecao de Servidor aberta')) st.serverSelectionOpened = true;
+      if (str.includes('TitleScreen: Conectando ao servidor Principal (Online - Local)')) st.principalServerConnected = true;
+      if (str.includes('Novo jogador detectado no servidor Principal! Concedendo itens iniciais')) st.newPlayerEquipped = true;
+      if (str.includes('Novo jogador posicionado na nave em orbita do planeta inicial do servidor:')) {
+        const m = str.match(/servidor:\s*(\S+)/);
+        if (m) st.starterWorldCoord = m[1];
+      }
+      if (str.includes('UniverseServer: Spawning player at ship')) st.spawnedOnShip = true;
+      if (str.includes('UniverseServer: Reviving player at ')) {
+        const m = str.match(/Reviving player at\s*(\S+)/);
+        st.revivedAtPlanet = m ? m[1] : 'revived';
+      }
+      if (str.includes('[LOCAL_DB_SYNC] Saved player location on warp to ')) {
+        const m = str.match(/on warp to\s*(\S+)/);
+        if (m) st.currentWorldWarped = m[1];
+      }
+      if (str.includes('[LOCAL_DB_SYNC]')) scheduleLocalDbSync();
+
+      const isFatal =
+        str.includes('Fatal Exception caught:') ||
+        str.includes('[ERR] Aborted(') ||
+        str.includes('Exceção em callMain:') ||
+        str.includes('exception thrown in stepFrame:');
+      if (isFatal && !st.fatalError) {
+        st.fatalError = str;
+        showFallback('Ocorreu um erro ao iniciar o SpaceBound.', { showRetry: true });
+        consoleDrawer.style.display = 'block';
+        renderConsoleDrawerIfVisible();
+      }
+      if (IS_DEBUG_LOGS || isFatal) {
+        logQueue.push(str);
+        if (!logTimer) logTimer = setTimeout(flushRemoteLogs, 250);
+      }
+    }
+
+    window.addEventListener('error', (ev) => appendLog(`[WINDOW_ERROR] ${ev.message}`));
+    window.addEventListener('unhandledrejection', (ev) => appendLog(`[UNHANDLED_REJECTION] ${ev.reason}`));
+
+    // Atalho F8 para abrir/fechar barra discreta ou console quando desejado
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'F8') {
+        e.preventDefault();
+        document.body.classList.toggle('mobile-header-hidden');
+      }
+    });
+
+    document.getElementById('btn-toggle-log').addEventListener('click', () => {
+      const opening = consoleDrawer.style.display !== 'block';
+      consoleDrawer.style.display = opening ? 'block' : 'none';
+      if (opening) renderConsoleDrawerIfVisible();
+    });
+
+    document.getElementById('btn-clear-cache').addEventListener('click', async () => {
+      await window.__SPACEBOUND_CACHE__.clearCache();
+      window.location.reload();
+    });
+
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    btnRetryLoad.addEventListener('click', () => window.location.reload());
+
+    // =========================================================================
+    // Estado de Boot Inteligente (Paralelo: Config + Cache + Banco + WASM)
+    // =========================================================================
+    let runtimeConfig = {};
+    let pakInfo = { available: false, size: 0, url: null, manifestUrl: null };
+    let cachedPakEntry = null;
+    let prefetchedDbFiles = null;
+    let runtimeReady = false;
+    let bootStarted = false;
+
+    function prepareWritableFilesystem() {
+      const FS = window.Module.FS;
+      const baseDirs = ['/', '/assets', '/storage', '/mods', '/tmp', '/storage/logs', '/storage/player', '/storage/universe', '/storage/modstorage'];
+      for (const d of baseDirs) {
+        try { FS.mkdir(d, 0o777); } catch {}
+        try { FS.chmod(d, 0o777); } catch {}
+      }
+      try { FS.chmod('/sbinit.config', 0o666); } catch {}
+    }
+
+    function uint8ToBase64(bytes) {
+      let binary = '';
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return btoa(binary);
+    }
+
+    function base64ToUint8(b64) {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    function ensureParentDirs(FS, filePath) {
+      const parts = filePath.split('/').filter(Boolean);
+      parts.pop();
+      let cur = '';
+      for (const p of parts) {
+        cur += '/' + p;
+        try { FS.mkdir(cur, 0o777); } catch {}
+        try { FS.chmod(cur, 0o777); } catch {}
+      }
+    }
+
+    async function prefetchDbState() {
+      try {
+        const res = await fetch('/api/db/state?t=' + Date.now());
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.files) return data.files;
+        }
+      } catch {}
+      try {
+        const raw = localStorage.getItem('starbound_local_db_v1');
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      return {};
+    }
+
+    async function restoreStorageFromDb() {
+      const FS = window.Module.FS;
+      prepareWritableFilesystem();
+      const filesMap = prefetchedDbFiles || (await prefetchDbState()) || {};
+      let restored = 0;
+      for (const [fpath, b64] of Object.entries(filesMap)) {
+        if (!fpath.startsWith('/storage/')) continue;
+        try {
+          ensureParentDirs(FS, fpath);
+          FS.writeFile(fpath, base64ToUint8(b64));
+          try { FS.chmod(fpath, 0o666); } catch {}
+          restored++;
+        } catch {}
+      }
+      window.__STARBOUND_TEST_STATE__.localDbRestoredFiles = restored;
+    }
+
+    let dbSyncTimer = null;
+    let dbSyncInFlight = false;
+    function scheduleLocalDbSync() {
+      if (dbSyncTimer) clearTimeout(dbSyncTimer);
+      dbSyncTimer = setTimeout(() => {
+        dbSyncTimer = null;
+        syncStorageToLocalDb();
+      }, 600);
+    }
+
+    async function syncStorageToLocalDb() {
+      if (dbSyncInFlight || !window.Module || !window.Module.FS) return 0;
+      dbSyncInFlight = true;
+      const FS = window.Module.FS;
+      const files = {};
+
+      function walkDir(dir) {
+        let entries = [];
+        try { entries = FS.readdir(dir); } catch { return; }
+        for (const name of entries) {
+          if (name === '.' || name === '..' || name === 'logs' || name === 'backup' || name === 'universe') continue;
+          const full = dir + '/' + name;
+          let stat = null;
+          try { stat = FS.stat(full); } catch { continue; }
+          const isDir = (stat.mode & 0o170000) === 0o040000;
+          const isFile = (stat.mode & 0o170000) === 0o100000;
+          if (isDir) {
+            walkDir(full);
+          } else if (isFile) {
+            if (name.endsWith('.bak1') || name.endsWith('.bak2') || name.endsWith('.bak3') || name.endsWith('.tempworld') || name.endsWith('.fail') || name.endsWith('.lock') || name.endsWith('.shipworld') || name.endsWith('.world')) continue;
+            if (stat.size > 2 * 1024 * 1024) continue;
+            try {
+              files[full] = uint8ToBase64(FS.readFile(full));
+            } catch {}
+          }
+        }
+      }
+
+      try {
+        walkDir('/storage');
+        const count = Object.keys(files).length;
+        if (!count) return 0;
+        try {
+          const small = {};
+          for (const [k, v] of Object.entries(files)) {
+            if (v.length < 256 * 1024) small[k] = v;
+          }
+          localStorage.setItem('starbound_local_db_v1', JSON.stringify(small));
+        } catch {}
+
+        try {
+          await fetch('/api/db/sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ files })
+          });
+          window.__STARBOUND_TEST_STATE__.localDbSyncedCount = count;
+        } catch {}
+        return count;
+      } finally {
+        dbSyncInFlight = false;
+      }
+    }
+    window.__syncLocalDbNow__ = syncStorageToLocalDb;
+
+    // =========================================================================
+    // Ponte Multiplayer Híbrida (GAME_WS_URL -> Supabase Realtime -> Local /ws)
+    // =========================================================================
+    const wsConns = new Map();
+    const wsStats = (window.__WS_STATS__ = { txCount: 0, txBytes: 0, rxCount: 0, rxBytes: 0, lastTx: 0, lastRx: 0, transport: 'local', errors: [] });
+    let wsScratchPtr = 0;
+    let wsScratchCap = 0;
+    const WS_EMPTY_U8 = new Uint8Array(0);
+
+    function refreshWsHeap(needEnd) {
+      const M = window.Module;
+      if (!M) return;
+      if (!M.HEAPU8 || needEnd > M.HEAPU8.length) {
+        try { M.ccall('starbound_ws_push_incoming', null, ['number', 'array', 'number'], [0, WS_EMPTY_U8, 0]); } catch {}
+      }
+    }
+
+    function ensureWsScratch(size) {
+      const M = window.Module;
+      if (!M || !M._malloc) return 0;
+      if (size <= wsScratchCap && wsScratchPtr) {
+        refreshWsHeap(wsScratchPtr + size);
+        return wsScratchPtr;
+      }
+      if (wsScratchPtr) {
+        try { M._free(wsScratchPtr); } catch {}
+      }
+      wsScratchCap = Math.max(size, 512 * 1024);
+      wsScratchPtr = M._malloc(wsScratchCap) >>> 0;
+      refreshWsHeap(wsScratchPtr + size);
+      return wsScratchPtr;
+    }
+
+    function drainWsOutgoing(connId) {
+      const entry = wsConns.get(connId);
+      const M = window.Module;
+      if (!entry || !M || !M._starbound_ws_peek_outgoing_size) return;
+
+      if (entry.ws.readyState === WebSocket.OPEN && entry.pending.length) {
+        while (entry.pending.length) entry.ws.send(entry.pending.shift());
+      }
+
+      while (true) {
+        const sz = M._starbound_ws_peek_outgoing_size(connId);
+        if (sz < 0) break;
+        if (sz === 0) {
+          M._starbound_ws_pop_outgoing(connId, 0, 0);
+          continue;
+        }
+        const ptr = ensureWsScratch(sz);
+        if (!ptr) break;
+        const copied = M._starbound_ws_pop_outgoing(connId, ptr, sz);
+        if (copied > 0) {
+          refreshWsHeap(ptr + copied);
+          const payload = new Uint8Array(M.HEAPU8.subarray(ptr, ptr + copied));
+          if (entry.ws.readyState === WebSocket.OPEN) {
+            entry.ws.send(payload);
+            wsStats.txCount++;
+            wsStats.txBytes += payload.length;
+            wsStats.lastTx = payload.length;
+          } else if (entry.ws.readyState === WebSocket.CONNECTING) {
+            entry.pending.push(payload);
+          }
+        }
+      }
+    }
+
+    function isLocalHost() {
+      const h = location.hostname || '';
+      return h === 'localhost' || h === '127.0.0.1' || /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[01])\./.test(h);
+    }
+
+    window.__starboundWsOpen = function (connId) {
+      let ws = null;
+      const sb = window.__SPACEBOUND_SUPABASE__;
+
+      if (runtimeConfig.gameWsUrl) {
+        wsStats.transport = 'wss-direct';
+        appendLog(`[MULTIPLAYER] Conectando ao servidor dedicado (${runtimeConfig.gameWsUrl})...`);
+        ws = new WebSocket(runtimeConfig.gameWsUrl);
+        ws.binaryType = 'arraybuffer';
+      } else if (sb && sb.isConfigured() && (runtimeConfig.multiplayerMode === 'supabase' || !isLocalHost())) {
+        wsStats.transport = 'supabase-realtime';
+        appendLog('[MULTIPLAYER] Conectando via Supabase Realtime ao servidor Principal...');
+        ws = sb.openGameSocket();
+      } else {
+        wsStats.transport = 'local-ws';
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${proto}//${window.location.host}/ws`;
+        appendLog(`[MULTIPLAYER] Conectando ao Servidor Principal (${wsUrl})...`);
+        ws = new WebSocket(wsUrl);
+        ws.binaryType = 'arraybuffer';
+      }
+
+      const entry = { ws, pending: [], closedNotified: false };
+      wsConns.set(connId, entry);
+
+      ws.onopen = () => {
+        appendLog(`[MULTIPLAYER] Conectado (${wsStats.transport}, connId=${connId})!`);
+        drainWsOutgoing(connId);
+      };
+      ws.onmessage = (ev) => {
+        const M = window.Module;
+        if (!M || !M._starbound_ws_push_incoming) return;
+        const data = ev.data instanceof ArrayBuffer ? new Uint8Array(ev.data) : (ev.data instanceof Uint8Array ? ev.data : null);
+        if (!data || !data.length) return;
+        wsStats.rxCount++;
+        wsStats.rxBytes += data.length;
+        wsStats.lastRx = data.length;
+        const ptr = ensureWsScratch(data.length);
+        if (ptr) {
+          M.HEAPU8.set(data, ptr);
+          M._starbound_ws_push_incoming(connId, ptr, data.length);
+        }
+      };
+      const onClosed = (reason) => {
+        if (entry.closedNotified) return;
+        entry.closedNotified = true;
+        wsConns.delete(connId);
+        appendLog(`[MULTIPLAYER] Conexão encerrada (${reason})`);
+        if (window.Module && window.Module._starbound_ws_on_close) {
+          window.Module._starbound_ws_on_close(connId);
+        }
+      };
+      ws.onclose = (ev) => onClosed(ev && ev.reason ? ev.reason : `code=${ev ? ev.code : 0}`);
+      ws.onerror = () => onClosed('erro de rede');
+    };
+
+    window.__starboundWsFlush = function () {};
+    window.__starboundWsClose = function (connId) {
+      const entry = wsConns.get(connId);
+      if (!entry) return;
+      entry.closedNotified = true;
+      wsConns.delete(connId);
+      setTimeout(() => { try { entry.ws.close(); } catch {} }, 0);
+    };
+
+    let wsFlushing = false;
+    setInterval(() => {
+      if (!wsConns.size || wsFlushing) return;
+      wsFlushing = true;
+      try {
+        for (const connId of wsConns.keys()) drainWsOutgoing(connId);
+      } finally {
+        wsFlushing = false;
+      }
+    }, 8);
+
+    // =========================================================================
+    // Pipeline de Carregamento Rápido e Inteligente
+    // =========================================================================
+    async function launchSpaceBound() {
+      prepareWritableFilesystem();
+      setLoaderProgress(68, 'Carregando dados da conta...');
+      await restoreStorageFromDb();
+      setLoaderProgress(72, 'Carregando SpaceBound...');
+      await new Promise((r) => setTimeout(r, 30));
+      canvas.focus();
+      window.__STARBOUND_TEST_STATE__.callMainStarted = true;
+      try {
+        window.Module.callMain([]);
+      } catch (err) {
+        appendLog('Exceção em callMain: ' + (err && err.stack ? err.stack : err));
+      }
+    }
+
+    async function tryStartSmartBoot() {
+      if (bootStarted || !runtimeReady || !window.__STARBOUND_TEST_STATE__.pakCheckDone) return;
+      bootStarted = true;
+      hideFallback();
+
+      const cache = window.__SPACEBOUND_CACHE__;
+      const FS = window.Module.FS;
+      prepareWritableFilesystem();
+
+      try {
+        if (cachedPakEntry) {
+          // Dependências já instaladas -> carrega direto sem download!
+          window.__STARBOUND_TEST_STATE__.usedOpfsCache = true;
+          setLoaderProgress(28, 'Carregando SpaceBound...');
+          await cache.mountCachedToWasmFS(cachedPakEntry, FS, '/assets/packed.pak', (loaded, total) => {
+            const pct = 28 + (loaded / Math.max(1, total)) * 38;
+            setLoaderProgress(pct, 'Carregando SpaceBound...');
+          });
+          await launchSpaceBound();
+          return;
+        }
+
+        if (pakInfo.manifestUrl) {
+          window.__STARBOUND_TEST_STATE__.pakHttpDownloads++;
+          setLoaderProgress(22, 'Instalando dependências (1ª vez)...');
+          const res = await cache.installFromManifest(pakInfo.manifestUrl, FS, '/assets/packed.pak', (loaded, total) => {
+            const pct = 22 + (loaded / Math.max(1, total)) * 44;
+            setLoaderProgress(pct, 'Instalando dependências (1ª vez)...');
+          });
+          if (res.savedBackend) window.__STARBOUND_TEST_STATE__.opfsSavedAfterDownload = true;
+          await launchSpaceBound();
+          return;
+        }
+
+        if (pakInfo.available) {
+          window.__STARBOUND_TEST_STATE__.pakHttpDownloads++;
+          const pakUrl = pakInfo.url || '/packed.pak';
+          setLoaderProgress(22, 'Instalando dependências (1ª vez)...');
+          const res = await cache.installFromDirectUrl(pakUrl, pakInfo.size, FS, '/assets/packed.pak', (loaded, total) => {
+            const pct = 22 + (loaded / Math.max(1, total)) * 44;
+            setLoaderProgress(pct, 'Instalando dependências (1ª vez)...');
+          });
+          if (res.savedBackend) window.__STARBOUND_TEST_STATE__.opfsSavedAfterDownload = true;
+          await launchSpaceBound();
+          return;
+        }
+
+        // Sem pacote remoto configurado e sem cache -> pede arquivo uma única vez
+        bootStarted = false;
+        setLoaderProgress(20, 'Dependência necessária');
+        showFallback('Selecione o pacote de dados (packed.pak) uma única vez para instalar no navegador.', {
+          showFilePicker: true,
+          showRetry: true,
+        });
+      } catch (err) {
+        bootStarted = false;
+        appendLog('Erro ao preparar dependências: ' + (err && err.message ? err.message : err));
+        setLoaderProgress(20, 'Falha ao carregar dependências');
+        showFallback('Não foi possível baixar as dependências. Verifique sua conexão e tente novamente.', {
+          showFilePicker: true,
+          showRetry: true,
+        });
+      }
+    }
+
+    pakFileInput.addEventListener('change', async (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file || !runtimeReady) return;
+      hideFallback();
+      bootStarted = true;
+      try {
+        prepareWritableFilesystem();
+        setLoaderProgress(22, 'Instalando dependências...');
+        const res = await window.__SPACEBOUND_CACHE__.installFromFileObject(file, window.Module.FS, '/assets/packed.pak', (loaded, total) => {
+          const pct = 22 + (loaded / Math.max(1, total)) * 44;
+          setLoaderProgress(pct, 'Instalando dependências...');
+        });
+        if (res.savedBackend) window.__STARBOUND_TEST_STATE__.opfsSavedAfterDownload = true;
+        await launchSpaceBound();
+      } catch (err) {
+        bootStarted = false;
+        showFallback('Erro ao instalar o arquivo selecionado.', { showFilePicker: true, showRetry: true });
+      }
+    });
+
+    async function runParallelPreflight() {
+      setLoaderProgress(6, 'Verificando arquivos...');
+
+      // Se abriu via HTTP LAN (sem HTTPS no celular), informa de forma limpa
+      if (!window.crossOriginIsolated && !window.isSecureContext) {
+        setLoaderProgress(0, 'Conexão segura necessária');
+        showFallback('Para jogar no celular, acesse pelo link HTTPS do SpaceBound (Vercel ou HTTPS local).', {
+          showRetry: true,
+        });
+        return;
+      }
+
+      const [cfgRes, pakRes, dbFiles] = await Promise.all([
+        fetch('/api/config?t=' + Date.now()).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+        fetch('/api/pak-info?t=' + Date.now()).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+        prefetchDbState(),
+      ]);
+
+      runtimeConfig = cfgRes || {};
+      prefetchedDbFiles = dbFiles || {};
+
+      if (window.__SPACEBOUND_SUPABASE__ && runtimeConfig.supabaseUrl && runtimeConfig.supabaseAnonKey) {
+        window.__SPACEBOUND_SUPABASE__.configure(runtimeConfig);
+      }
+
+      pakInfo = {
+        available: Boolean(pakRes && (pakRes.available || pakRes.url || pakRes.manifestUrl)),
+        size: Number((pakRes && pakRes.size) || runtimeConfig.packedPakSize || 0),
+        url: (pakRes && pakRes.url) || runtimeConfig.packedPakUrl || (pakRes && pakRes.available ? '/packed.pak' : null),
+        manifestUrl: (pakRes && pakRes.manifestUrl) || runtimeConfig.packedPakManifestUrl || null,
+      };
+
+      cachedPakEntry = await window.__SPACEBOUND_CACHE__.checkInstalled(pakInfo.size || 0);
+      if (cachedPakEntry) {
+        window.__STARBOUND_TEST_STATE__.opfsCachedOnLoad = true;
+      }
+      window.__STARBOUND_TEST_STATE__.pakCheckDone = true;
+      setLoaderProgress(runtimeReady ? 24 : 16, cachedPakEntry ? 'Carregando SpaceBound...' : 'Preparando dependências...');
+      tryStartSmartBoot();
+    }
+
+    window.Module = {
+      noInitialRun: true,
+      canvas: canvas,
+      locateFile: (path, prefix) => `${prefix || ''}${path}?v=${BUILD_VERSION}`,
+      print: (text) => appendLog(text),
+      printErr: (text) => appendLog('[ERR] ' + text),
+      setStatus: (text) => {
+        if (!text || bootStarted) return;
+        const m = String(text).match(/\((\d+)\/(\d+)\)/);
+        if (m) {
+          const loaded = Number(m[1]), total = Math.max(1, Number(m[2]));
+          setLoaderProgress(6 + (loaded / total) * 14, 'Carregando SpaceBound...');
+        }
+      },
+      onRuntimeInitialized: () => {
+        runtimeReady = true;
+        window.__STARBOUND_TEST_STATE__.runtimeReady = true;
+        prepareWritableFilesystem();
+        setLoaderProgress(22, 'Carregando SpaceBound...');
+        tryStartSmartBoot();
+      }
+    };
+
+    function loadWasmEngineScript() {
+      if (document.getElementById('sb-wasm-script')) return;
+      const s = document.createElement('script');
+      s.id = 'sb-wasm-script';
+      s.src = `starbound.js?v=${BUILD_VERSION}`;
+      s.async = true;
+      document.body.appendChild(s);
+    }
+
+    if (window.crossOriginIsolated) {
+      loadWasmEngineScript();
+    } else if (window.isSecureContext) {
+      // Aguarda coi-serviceworker ativar isolamento; se já tentou recarregar, tenta carregar mesmo assim
+      setTimeout(() => {
+        if (!window.crossOriginIsolated && sessionStorage.getItem('sb_coi_reloaded')) {
+          showFallback('Isolamento cross-origin indisponível neste navegador.', { showRetry: true });
+        }
+      }, 2500);
+    }
+    runParallelPreflight();
+  </script>
+  <script src="cyberpunk_music.js?v=v18"></script>
+  <script src="mobile.js?v=v18"></script>
+  <script src="battle.js?v=v18"></script>
+  <script src="admin_panel.js?v=v18"></script>
+</body>
+
+</html>

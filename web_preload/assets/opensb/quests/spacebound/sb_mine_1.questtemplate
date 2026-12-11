@@ -1,0 +1,13 @@
+{
+  "id" : "sb_mine_1",
+  "title" : "[Mineração] Extração de Carvão ou Cobre",
+  "text" : "Minere e entregue 10 unidades de Carvão ou Minério de Cobre ao Coordenador de Missões em SpawnPlanet por 400 Pixels.",
+  "completionText" : "Minérios entregues com sucesso!",
+  "moneyRange" : [400, 400],
+  "canBeAbandoned" : true,
+  "script" : "/quests/spacebound/sb_tradepost.lua",
+  "scriptConfig" : {
+    "contractId" : "sb_mine_1",
+    "objectiveText" : "Colete 10x Carvão ou Cobre e entregue em SpawnPlanet"
+  }
+}

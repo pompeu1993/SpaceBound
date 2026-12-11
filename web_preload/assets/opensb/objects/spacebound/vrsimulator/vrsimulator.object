@@ -1,0 +1,26 @@
+{
+  "objectName" : "vrsimulator",
+  "colonyTags" : ["outpost", "electronic"],
+  "rarity" : "Legendary",
+  "category" : "other",
+  "printable" : false,
+  "price" : 0,
+  "description" : "Máquina de Realidade Virtual do SpaceBound. Teletransporta você para o Simulador de Pilotagem para obter sua Licença de Piloto.",
+  "shortdescription" : "Simulador de Realidade Virtual",
+  "race" : "generic",
+  "lightColor" : [155, 115, 255],
+  "interactAction" : "ScriptPane",
+  "interactData" : "/interface/scripted/vrtutorial/vrlauncher.config",
+
+  "inventoryIcon" : "icon.png",
+  "orientations" : [
+    {
+      "image" : "vrsimulator.png:default",
+      "imagePosition" : [-16, 0],
+      "frames" : 1,
+      "animationCycle" : 1.0,
+      "spaces" : [ [0, 0], [0, 1], [0, 2] ],
+      "anchors" : [ "bottom" ]
+    }
+  ]
+}

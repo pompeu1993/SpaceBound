@@ -1,0 +1,10 @@
+{
+  "backdropImages" : [
+    [ [0, -30], "/interface/title/blackbar.png", 0.5 ],
+    [ [0, 10], "/interface/title/spacebound.png", 0.5 ]
+  ],
+  "paneLayout" : {
+    "btnOk" : { "caption" : "Entendi" },
+    "labelError" : { "value" : "Ocorreu um erro" }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id" : "sb_hunt_1",
+  "title" : "[Caça] Caça Básica em Planetas",
+  "text" : "Elimine 3 criaturas hostis em qualquer planeta e retorne ao Coordenador de Missões em SpawnPlanet para receber 350 Pixels.",
+  "completionText" : "Contrato de Caça concluído! Recompensa paga em SpawnPlanet.",
+  "moneyRange" : [350, 350],
+  "canBeAbandoned" : true,
+  "script" : "/quests/spacebound/sb_tradepost.lua",
+  "scriptConfig" : {
+    "contractId" : "sb_hunt_1",
+    "objectiveText" : "Elimine 3 criaturas e volte ao Coordenador de Missões (SpawnPlanet)"
+  }
+}

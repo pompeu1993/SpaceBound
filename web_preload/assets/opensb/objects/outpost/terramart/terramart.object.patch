@@ -1,0 +1,12 @@
+{
+  "shortdescription" : "Mercado Terra",
+  "description" : "Tudo para fazenda, sementes e pets!",
+  "interactData" : {
+    "paneLayoutOverride" : {
+      "windowtitle" : {
+        "title" : "Mercado Terra",
+        "subtitle" : "^#b9b5b2;Alimentos, fazenda e suprimentos para pets"
+      }
+    }
+  }
+}

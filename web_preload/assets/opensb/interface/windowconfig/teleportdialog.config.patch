@@ -1,0 +1,11 @@
+{
+  "beamPartyMemberLabel" : "Teletransportar p/ Grupo",
+  "deployPartyMemberLabel" : "Implantar no Grupo",
+  "paneLayout" : {
+    "windowtitle" : {
+      "title" : "Teletransportador",
+      "subtitle" : "Escolha um destino"
+    },
+    "btnTeleport" : { "caption" : "Teletransportar" }
+  }
+}

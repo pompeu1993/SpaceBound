@@ -1,0 +1,13 @@
+{
+  "id" : "sb_hunt_2",
+  "title" : "[Caça] Caça Avançada",
+  "text" : "Elimine 8 criaturas hostis em planetas e retorne ao Coordenador de Missões em SpawnPlanet para receber 900 Pixels.",
+  "completionText" : "Contrato de Caça Avançada concluído!",
+  "moneyRange" : [900, 900],
+  "canBeAbandoned" : true,
+  "script" : "/quests/spacebound/sb_tradepost.lua",
+  "scriptConfig" : {
+    "contractId" : "sb_hunt_2",
+    "objectiveText" : "Elimine 8 criaturas e volte ao Coordenador de Missões (SpawnPlanet)"
+  }
+}

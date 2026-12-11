@@ -1,0 +1,52 @@
+[
+  {
+    "op" : "test",
+    "path" : "/paneLayout/bgShine/position/1",
+    "value" : -12
+  },
+  {
+    "op" : "replace",
+    "path" : "/paneLayout/bgShine/position/1",
+    "value" : -19
+  },
+  {
+    "op" : "replace",
+    "path" : "/paneLayout/windowtitle/title",
+    "value" : "  Comerciante"
+  },
+  {
+    "op" : "replace",
+    "path" : "/paneLayout/windowtitle/subtitle",
+    "value" : "  ^#b9b5b2;Compre e venda seus itens aqui!"
+  },
+  {
+    "op" : "replace",
+    "path" : "/paneLayout/buySellTabs/tabs/0/tabTitle",
+    "value" : "Comprar"
+  },
+  {
+    "op" : "replace",
+    "path" : "/paneLayout/buySellTabs/tabs/0/children/lblBuyTotalCaption/value",
+    "value" : "CUSTO TOTAL"
+  },
+  {
+    "op" : "replace",
+    "path" : "/paneLayout/buySellTabs/tabs/0/children/btnBuy/caption",
+    "value" : "Comprar"
+  },
+  {
+    "op" : "replace",
+    "path" : "/paneLayout/buySellTabs/tabs/1/tabTitle",
+    "value" : "Vender"
+  },
+  {
+    "op" : "replace",
+    "path" : "/paneLayout/buySellTabs/tabs/1/children/lblSellTotalCaption/value",
+    "value" : "VALOR VENDA"
+  },
+  {
+    "op" : "replace",
+    "path" : "/paneLayout/buySellTabs/tabs/1/children/btnSell/caption",
+    "value" : "Vender"
+  }
+]

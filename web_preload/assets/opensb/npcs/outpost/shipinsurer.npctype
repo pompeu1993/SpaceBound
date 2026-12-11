@@ -1,0 +1,32 @@
+{
+  "type" : "shipinsurer",
+  "baseType" : "outpostcivilian",
+  "displayTitle" : "Seguro de Naves",
+  "identity" : {
+    "name" : "Corretor de Seguros",
+    "gender" : "female"
+  },
+  "scripts" : [ "/npcs/outpost/shipinsurer.lua" ],
+  "initialScriptDelta" : 10,
+  "scriptConfig" : {
+    "uniqueId" : "spacebound_shipinsurer",
+    "offeredQuests" : [],
+    "turnInQuests" : []
+  },
+  "items" : {
+    "override" : [
+      [0, [
+          {
+            "chest" : [ { "name" : "apexofficerjacket", "parameters" : { "colorIndex" : 6 } } ],
+            "legs" : [ { "name" : "apexofficerpants", "parameters" : { "colorIndex" : 6 } } ]
+          }
+        ] ]
+    ]
+  },
+  "statusControllerSettings" : {
+    "stats" : {
+      "maxHealth" : { "baseValue" : 10000.0 },
+      "invulnerable" : { "baseValue" : 1.0 }
+    }
+  }
+}

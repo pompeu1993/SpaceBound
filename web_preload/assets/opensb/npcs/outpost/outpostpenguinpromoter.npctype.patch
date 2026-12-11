@@ -1,0 +1,13 @@
+{
+  "scriptConfig" : {
+    "dialog" : {
+      "converse" : {
+        "default" : {
+          "default" : [
+            "Todas as lojas de SpawnPlanet estão abertas! Explore a praça comercial."
+          ]
+        }
+      }
+    }
+  }
+}

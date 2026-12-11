@@ -1,0 +1,26 @@
+{
+  "canBookmark" : false,
+  "includePartyMembers" : true,
+  "includePlayerBookmarks" : true,
+  "destinations" : [
+    {
+      "name" : "SpawnPlanet",
+      "planetName" : "Cidade Comercial",
+      "warpAction" : "InstanceWorld:spawnplanet=outpost",
+      "icon" : "outpost"
+    },
+    {
+      "name" : "Descer ao Planeta",
+      "planetName" : "Mundo em órbita atual",
+      "warpAction" : "OrbitedWorld",
+      "icon" : "beamdown"
+    },
+    {
+      "name" : "Implantar Mecha",
+      "planetName" : "Mundo em órbita atual",
+      "warpAction" : "OrbitedWorld",
+      "deploy" : true,
+      "icon" : "deploy"
+    }
+  ]
+}

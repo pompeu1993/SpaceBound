@@ -1,0 +1,26 @@
+{
+  "objectName" : "tradepostteleporter",
+  "colonyTags" : ["outpost", "electronic"],
+  "rarity" : "Legendary",
+  "category" : "teleporter",
+  "printable" : false,
+  "price" : 0,
+  "unbreakable" : true,
+  "description" : "Central de Teleporte da Cidade do Planeta Inicial. Teletransporta você diretamente de volta para o Trade Post (SpawnPlanet).",
+  "shortdescription" : "Central de Teleporte (SpawnPlanet)",
+  "race" : "generic",
+  "lightColor" : [70, 215, 255],
+  "interactAction" : "ScriptPane",
+  "interactData" : "/interface/scripted/tradepostportal/tradepostportal.config",
+  "inventoryIcon" : "icon.png",
+  "orientations" : [
+    {
+      "image" : "tradepostteleporter.png:default",
+      "imagePosition" : [-20, 0],
+      "frames" : 1,
+      "animationCycle" : 1.0,
+      "spaces" : [ [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [-1, 2], [0, 2], [1, 2] ],
+      "anchors" : [ "bottom" ]
+    }
+  ]
+}

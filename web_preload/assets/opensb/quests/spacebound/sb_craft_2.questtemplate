@@ -1,0 +1,13 @@
+{
+  "id" : "sb_craft_2",
+  "title" : "[Fabricação] Kit Médico - 5 Bandagens",
+  "text" : "Fabrique e entregue 5 Bandagens ao Coordenador de Missões em SpawnPlanet para receber 600 Pixels.",
+  "completionText" : "Kits médicos entregues com sucesso!",
+  "moneyRange" : [600, 600],
+  "canBeAbandoned" : true,
+  "script" : "/quests/spacebound/sb_tradepost.lua",
+  "scriptConfig" : {
+    "contractId" : "sb_craft_2",
+    "objectiveText" : "Fabrique 5 Bandagens e entregue em SpawnPlanet"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "shortdescription" : "Vendedor de Naves (Estaleiro)",
+  "description" : "Fale com o Capitão para abrir a Loja de Naves do SpaceBound.",
+  "turnInQuests" : [],
+  "offeredQuests" : [],
+  "interactAction" : "ScriptPane",
+  "interactData" : "/interface/scripted/shipshop/shipshop.config"
+}

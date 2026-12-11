@@ -1,0 +1,8 @@
+{
+  "paneLayout" : {
+    "titleLabel" : { "value" : "CONVIDAR PARA GRUPO" },
+    "name" : { "hint" : "Nome do jogador" },
+    "ok" : { "caption" : "Convidar" },
+    "close" : { "caption" : "Cancelar" }
+  }
+}

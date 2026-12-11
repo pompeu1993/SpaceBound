@@ -1,0 +1,9 @@
+{
+  "paneLayout" : {
+    "ok" : { "caption" : "Salvar" },
+    "remove" : { "caption" : "Excluir" },
+    "close" : { "caption" : "Cancelar" },
+    "lblTitle" : { "value" : "Novo Marcador" },
+    "name" : { "hint" : "Nome do marcador" }
+  }
+}

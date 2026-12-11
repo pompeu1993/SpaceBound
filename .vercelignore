@@ -1,0 +1,32 @@
+# Ignora arquivos locais pesados ao publicar no Vercel
+.git/
+.env
+.env.*
+OpenStarbound/
+build-web/
+deps/
+tools/
+analysis/
+pak_parts/
+web_preload/
+web/packed.pak
+web/starbound_server.js
+web/starbound_server.wasm
+web/starbound_server_host.mjs
+web/battle_coordinator.mjs
+web/server.py
+web/server_sbinit.config
+web/server_storage/
+web/starbound_local.db
+web/.cert/
+web/.chrome_test_profile/
+web/test_screenshots/
+web/__pycache__/
+web/test_automated.mjs
+web/test_screenshot_*.png
+web/test_report.json
+web/*.log
+web/*.log.err
+Cyberpunk 2077 OST - NCPD Prowl - Yolo SOLO.mp3
+iniciar_starbound_web.bat
+liberar_acesso_celular.bat

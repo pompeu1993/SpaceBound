@@ -1,0 +1,8 @@
+{
+  "gui" : {
+    "windowtitle" : {
+      "title" : " Console de Navegação",
+      "subtitle" : "^#b9b5b2; Selecione seu destino espacial"
+    }
+  }
+}

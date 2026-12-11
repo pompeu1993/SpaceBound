@@ -1,0 +1,12 @@
+{
+  "shortdescription" : "Loja de Teleportes",
+  "description" : "Teletransportadores pessoais de vários estilos.",
+  "interactData" : {
+    "paneLayoutOverride" : {
+      "windowtitle" : {
+        "title" : "Loja de Teleportes",
+        "subtitle" : "Teletransportadores para sua base e planetas"
+      }
+    }
+  }
+}

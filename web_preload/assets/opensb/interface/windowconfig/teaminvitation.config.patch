@@ -1,0 +1,8 @@
+{
+  "paneLayout" : {
+    "titleLabel" : { "value" : "CONVITE DE GRUPO" },
+    "inviteLabel" : { "value" : "Deseja entrar no grupo deste jogador?" },
+    "ok" : { "caption" : "Aceitar" },
+    "close" : { "caption" : "Recusar" }
+  }
+}

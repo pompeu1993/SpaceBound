@@ -1,0 +1,17 @@
+{
+  "default" : {
+    "disableTimer" : false,
+    "craftCount" : 1,
+    "maxSpinCount" : 9999
+  },
+  "paneLayout" : {
+    "windowtitle" : {
+      "title" : " Criação Básica",
+      "subtitle" : " ^#b9b5b2;Apenas você, ingredientes e suas mãos ^green;[C]"
+    },
+    "lblSchematics" : { "value" : "^#b9b5b2;PROJETOS" },
+    "lblProducttitle" : { "value" : "^#b9b5b2;PRODUTO" },
+    "btnCraft" : { "caption" : "Criar" },
+    "btnStopCraft" : { "caption" : "Parar" }
+  }
+}

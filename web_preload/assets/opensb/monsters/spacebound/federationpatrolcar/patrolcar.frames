@@ -1,0 +1,7 @@
+{
+  "frameGrid" : {
+    "size" : [64, 32],
+    "dimensions" : [2, 1],
+    "names" : [ [ "siren.1", "siren.2" ] ]
+  }
+}

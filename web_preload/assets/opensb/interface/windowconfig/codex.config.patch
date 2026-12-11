@@ -1,0 +1,9 @@
+{
+  "selectText" : "Escolher Códice (<species>)",
+  "paneLayout" : {
+    "windowtitle" : {
+      "title" : "Biblioteca de Códices",
+      "subtitle" : "^#b9b5b2;Livros e registros encontrados ^green;[L]"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "shortdescription" : "Móveis Sapo",
+  "description" : "Os melhores móveis e decorações da galáxia.",
+  "interactData" : {
+    "paneLayoutOverride" : {
+      "windowtitle" : {
+        "title" : "Móveis Sapo",
+        "subtitle" : "^#b9b5b2;Móveis e decorações galácticas"
+      }
+    }
+  }
+}

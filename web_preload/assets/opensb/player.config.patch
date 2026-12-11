@@ -1,0 +1,25 @@
+{
+	"genericScriptContexts" : {
+    "OpenStarbound" : "/scripts/opensb/player/player.lua",
+    "federationPolice" : "/scripts/spacebound/federation_police.lua"
+  },
+  "defaultItems" : [],
+  "blueprintUnlock" : "^green;Novo projeto aprendido: <ItemName>.",
+  "blueprintAlreadyKnown" : "Você já sabe fabricar <ItemName>.",
+  "collectableUnlock" : "^green;<collectable>^white; adicionado à coleção ^blue;<collection>^reset;",
+  "wireConfig" : {
+    "innerBrightnessScale" : 20,
+    "firstStripeThickness" : 0.6,
+    "secondStripeThickness" : 0.2,
+    "minWireWidth" : 0.5,
+    "maxWireWidth" : 1,
+    "maxWireJitter" : 0.06,
+    "minWireJitter" : 0.0,
+    "minWireTrans" : 0.1,
+    "maxWireTrans" : 0.4
+  },
+
+  "inventoryFilters" : { "default" : {} },
+
+  "swapDance" : null // Set this to a valid dance to trigger on character swap.
+}

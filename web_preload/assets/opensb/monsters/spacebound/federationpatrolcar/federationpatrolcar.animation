@@ -1,0 +1,41 @@
+{
+  "animatedParts" : {
+    "stateTypes" : {
+      "body" : {
+        "priority" : 0,
+        "default" : "fly",
+        "states" : {
+          "fly" : {
+            "frames" : 2,
+            "cycle" : 0.35,
+            "mode" : "loop"
+          }
+        }
+      }
+    },
+    "parts" : {
+      "body" : {
+        "properties" : {
+          "centered" : true,
+          "zLevel" : 5
+        },
+        "partStates" : {
+          "body" : {
+            "fly" : {
+              "properties" : {
+                "image" : "/monsters/spacebound/federationpatrolcar/patrolcar.png:siren.<frame>"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "lights" : {
+    "sirenLight" : {
+      "active" : true,
+      "position" : [0, 1.5],
+      "color" : [80, 140, 255]
+    }
+  }
+}

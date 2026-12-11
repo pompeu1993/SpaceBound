@@ -1,0 +1,44 @@
+{
+  "converse" : {
+    "default" : {
+      "default" : [
+        "Bem-vindo a SpawnPlanet! Aqui você encontra lojas e o Vendedor de Naves."
+      ]
+    },
+    "apex" : {
+      "default" : [
+        "Bem-vindo à cidade comercial de SpawnPlanet! Já visitou a Loja de Naves?"
+      ]
+    },
+    "hylotl" : {
+      "default" : [
+        "Que prazer receber novos viajantes em SpawnPlanet."
+      ]
+    },
+    "avian" : {
+      "default" : [
+        "Tenha uma ótima jornada pelo SpaceBound, viajante!"
+      ]
+    },
+    "floran" : {
+      "default" : [
+        "Floran adora as lojasss de SpawnPlanet!"
+      ]
+    },
+    "glitch" : {
+      "default" : [
+        "Amigável. Seja bem-vindo a SpawnPlanet! Fale com o Capitão Marcos para comprar sua nave."
+      ]
+    },
+    "human" : {
+      "default" : [
+        "Oi! Tudo bem? O Vendedor de Naves está logo ali na praça central."
+      ]
+    },
+    "novakid" : {
+      "default" : [
+        "E aí, parceiro! SpawnPlanet é o melhor ponto de comércio da galáxia!"
+      ]
+    }
+  }
+}

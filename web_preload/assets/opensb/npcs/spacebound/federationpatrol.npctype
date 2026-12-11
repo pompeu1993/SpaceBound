@@ -1,0 +1,44 @@
+{
+  "type" : "federationpatrol",
+  "baseType" : "outpostcivilian",
+
+  "displayTitle" : "Soldado Galáctico (Ronda)",
+  "damageTeamType" : "friendly",
+  "damageTeam" : 1,
+
+  "identity" : {
+    "name" : "Soldado Galáctico",
+    "gender" : "male"
+  },
+
+  "scripts" : [
+    "/npcs/spacebound/federationpatrol.lua"
+  ],
+
+  "initialScriptDelta" : 5,
+
+  "scriptConfig" : {
+    "offeredQuests" : [],
+    "turnInQuests" : []
+  },
+
+  "items" : {
+    "override" : [
+      [0, [
+          {
+            "head" : [ { "name" : "peacekeeperhead", "parameters" : { "colorIndex" : 0 } } ],
+            "chest" : [ { "name" : "peacekeeperchest", "parameters" : { "colorIndex" : 0 } } ],
+            "legs" : [ { "name" : "peacekeeperpants", "parameters" : { "colorIndex" : 0 } } ],
+            "primary" : [ "npcassaultrifle" ]
+          }
+        ] ]
+    ]
+  },
+
+  "statusControllerSettings" : {
+    "stats" : {
+      "maxHealth" : { "baseValue" : 180.0 },
+      "powerMultiplier" : { "baseValue" : 1.05 }
+    }
+  }
+}

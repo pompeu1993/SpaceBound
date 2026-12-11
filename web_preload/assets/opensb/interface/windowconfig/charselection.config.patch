@@ -1,0 +1,50 @@
+{
+  "headerTitle" : {
+    "type" : "label",
+    "position" : [ 118, 266 ],
+    "hAnchor" : "mid",
+    "value" : "^white;SELECIONAR PERSONAGEM",
+    "fontSize" : 9,
+    "color" : [ 255, 255, 255 ]
+  },
+  "toggleDismissCheckbox" : {
+    "type" : "button",
+    "base" : "/interface/optionsmenu/checkboxnocheck.png",
+    "hover" : "/interface/optionsmenu/checkboxnocheckhover.png",
+    "baseImageChecked" : "/interface/optionsmenu/checkboxcheck.png",
+    "hoverImageChecked" : "/interface/optionsmenu/checkboxcheckhover.png",
+    "checkable" : true,
+    "checked" : false,
+    "position" : [ 23, 244 ],
+    "pressedOffset" : [ 0, 0 ],
+    "visible" : false
+  },
+  "toggleDismissLabel" : {
+    "type" : "label",
+    "position" : [ 35, 244 ],
+    "hAnchor" : "left",
+    "value" : "FECHAR AO TROCAR",
+    "visible" : false
+  },
+  "createCharButton" : {
+    "type" : "button",
+    "caption" : "Criar Personagem",
+    "base" : "/interface/opensb/charselectioncreatebutton.png",
+    "hover" : "/interface/opensb/charselectioncreatebuttonhover.png",
+    "position" : [ 23, 241 ]
+  },
+  "searchCharacter" : {
+    "type" : "textbox",
+    "hint" : "Buscar...",
+    "position" : [ 130, 244 ],
+    "maxWidth" : 69
+  },
+  "clearSearch" : {
+    "type" : "button",
+    "base" : "/interface/x.png",
+    "hover" : "/interface/xhover.png",
+    "pressed" : "/interface/xpress.png",
+    "position" : [ 200, 242 ],
+    "pressedOffset" : [ 0, 0 ]
+  }
+}

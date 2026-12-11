@@ -1,0 +1,13 @@
+{
+  "scriptConfig" : {
+    "dialog" : {
+      "converse" : {
+        "default" : {
+          "default" : [
+            "Ei! Fale com o Capitão Marcos bem aqui ao lado para comprar sua primeira nave no SpaceBound!"
+          ]
+        }
+      }
+    }
+  }
+}

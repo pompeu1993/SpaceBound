@@ -1,0 +1,13 @@
+{
+  "id" : "sb_mine_2",
+  "title" : "[Mineração] Extração de Ferro ou Prata",
+  "text" : "Minere e entregue 10 unidades de Ferro ou Prata ao Coordenador de Missões em SpawnPlanet por 800 Pixels.",
+  "completionText" : "Contrato de Mineração Profunda concluído!",
+  "moneyRange" : [800, 800],
+  "canBeAbandoned" : true,
+  "script" : "/quests/spacebound/sb_tradepost.lua",
+  "scriptConfig" : {
+    "contractId" : "sb_mine_2",
+    "objectiveText" : "Colete 10x Ferro ou Prata e entregue em SpawnPlanet"
+  }
+}

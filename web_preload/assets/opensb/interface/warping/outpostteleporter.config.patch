@@ -1,0 +1,14 @@
+{
+  "canBookmark" : true,
+  "bookmarkName" : "SpawnPlanet - Cidade Comercial",
+  "includePartyMembers" : true,
+  "includePlayerBookmarks" : true,
+  "destinations" : [
+    {
+      "name" : "Subir para a Nave",
+      "planetName" : "Sua nave espacial",
+      "warpAction" : "OwnShip",
+      "icon" : "beamup"
+    }
+  ]
+}

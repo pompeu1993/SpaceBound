@@ -1,0 +1,13 @@
+{
+  "trackLabel" : "Acompanhar",
+  "untrackLabel" : "Parar de Acomp.",
+  "paneLayout" : {
+    "windowtitle" : {
+      "title" : "Diário de Missões",
+      "subtitle" : "^#b9b5b2;Acompanhe suas missões ^green;[J]"
+    },
+    "btnToggleTracking" : { "caption" : "Acompanhar" },
+    "btnAbandon" : { "caption" : "Abandonar" },
+    "lblRewards" : { "value" : "RECOMPENSAS:" }
+  }
+}
