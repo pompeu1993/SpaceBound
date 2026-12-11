@@ -154,20 +154,23 @@
     const horizCenterX = width * 0.5;
     const horizTopY = height - horizH * 0.94 + Math.sin(elapsed * 0.25) * 2;
 
-    // Brilho suave da atmosfera acima do horizonte
+    // Brilho suave e contínuo da atmosfera (preenchendo a tela toda, sem corte horizontal!)
+    const atmoCenterY = horizTopY + horizH * 3.1;
+    const atmoInnerR = horizW * 0.62;
+    const atmoOuterR = horizW * 0.96;
     const atmoGlow = ctx.createRadialGradient(
       horizCenterX,
-      horizTopY + horizH * 2.2,
-      horizW * 0.65,
+      atmoCenterY,
+      atmoInnerR,
       horizCenterX,
-      horizTopY + horizH * 2.2,
-      horizW * 1.08
+      atmoCenterY,
+      atmoOuterR
     );
-    atmoGlow.addColorStop(0, 'rgba(125, 190, 255, 0.35)');
-    atmoGlow.addColorStop(0.55, 'rgba(147, 174, 240, 0.16)');
+    atmoGlow.addColorStop(0, 'rgba(130, 185, 255, 0.22)');
+    atmoGlow.addColorStop(0.45, 'rgba(120, 155, 235, 0.08)');
     atmoGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = atmoGlow;
-    ctx.fillRect(0, Math.max(0, horizTopY - 140), width, height - Math.max(0, horizTopY - 140));
+    ctx.fillRect(0, 0, width, height);
 
     ctx.imageSmoothingEnabled = false;
 
