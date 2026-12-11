@@ -2,7 +2,6 @@
   "name": "spacebound",
   "version": "1.0.0",
   "private": true,
-  "type": "module",
   "description": "SpaceBound — Aventura Espacial Multiplayer em WebAssembly + WebGL2 com Supabase e Vercel",
   "engines": {
     "node": ">=20.0.0"
