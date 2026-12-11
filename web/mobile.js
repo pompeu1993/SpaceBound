@@ -225,6 +225,16 @@
   window.__starboundOnAppStateChanged = function (stateCode) {
     const prev = state.appState;
     state.appState = Number(stateCode) || 0;
+    if (state.appState === 2) {
+      const ov = document.getElementById('launcher-overlay');
+      if (ov && ov.style.display !== 'none') {
+        ov.classList.add('fade-out');
+        setTimeout(() => {
+          ov.style.display = 'none';
+          if (window.__SPACEBOUND_TITLE_BG__) window.__SPACEBOUND_TITLE_BG__.stop();
+        }, 350);
+      }
+    }
     if (prev !== state.appState) {
       releaseAllHeldKeys();
     }

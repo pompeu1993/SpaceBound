@@ -3,7 +3,8 @@
  *
  * - Usa cookies HttpOnly gerenciados pelo backend (/api/auth/login, /signup, /recover, /me, /logout).
  * - Nunca armazena JWT nem chaves secretas em localStorage.
- * - Só aparece quando o app está em modo online com Supabase Auth ativo (authRequired: true).
+ * - Exibe o formulário limpo diretamente sobre o background oficial do jogo.
+ * - Após autenticar, o motor entra direto no jogo sem pedir login novamente nem passar pelo Menu Principal.
  */
 (function () {
   'use strict';
@@ -13,13 +14,14 @@
     #sb-auth-gate {
       display: none;
       width: 100%;
-      max-width: 360px;
-      margin-top: 4px;
-      padding: 20px;
+      max-width: 370px;
+      padding: 20px 22px;
       border-radius: 14px;
-      background: rgba(11, 18, 34, 0.92);
-      border: 1px solid rgba(56, 189, 248, 0.32);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      background: rgba(7, 13, 27, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(125, 211, 252, 0.32);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       text-align: left;
       flex-direction: column;
       gap: 12px;
@@ -29,9 +31,10 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.8);
       padding: 4px;
       border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.14);
     }
     .sb-auth-tab {
       background: transparent;
@@ -42,10 +45,12 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
     .sb-auth-tab.active {
       background: linear-gradient(135deg, #0284c7, #2563eb);
       color: #fff;
+      box-shadow: 0 2px 10px rgba(2, 132, 199, 0.35);
     }
     .sb-auth-field {
       display: flex;
@@ -54,7 +59,7 @@
     }
     .sb-auth-field label {
       font-size: 11.5px;
-      color: #94a3b8;
+      color: #cbd5e1;
       font-weight: 500;
     }
     .sb-auth-field input {
@@ -62,43 +67,56 @@
       padding: 10px 12px;
       border-radius: 8px;
       border: 1px solid rgba(148, 163, 184, 0.28);
-      background: rgba(5, 8, 17, 0.85);
+      background: rgba(4, 8, 18, 0.78);
       color: #f8fafc;
       font-size: 14px;
       outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
     .sb-auth-field input:focus {
       border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
     }
     .sb-auth-msg {
       font-size: 12px;
       min-height: 16px;
       line-height: 1.4;
-      color: #f87171;
+      color: #fca5a5;
     }
-    .sb-auth-msg.ok { color: #4ade80; }
+    .sb-auth-msg.ok { color: #86efac; }
     .sb-auth-submit {
       width: 100%;
       padding: 11px;
       border-radius: 9px;
-      border: 1px solid #38bdf8;
+      border: 1px solid rgba(125, 211, 252, 0.65);
       background: linear-gradient(135deg, #0284c7, #2563eb);
       color: #fff;
       font-size: 14px;
       font-weight: 700;
+      letter-spacing: 0.3px;
       cursor: pointer;
+      box-shadow: 0 8px 22px rgba(2, 132, 199, 0.35);
     }
+    .sb-auth-submit:hover:not(:disabled) { filter: brightness(1.1); }
     .sb-auth-submit:disabled { opacity: 0.55; cursor: not-allowed; }
     .sb-auth-link {
       background: none;
       border: none;
-      color: #7dd3fc;
+      color: #bae6fd;
       font-size: 12px;
       text-align: center;
       cursor: pointer;
-      padding: 4px;
+      padding: 2px;
     }
     .sb-auth-link:hover { text-decoration: underline; background: none; }
+    @media (max-height: 520px) {
+      #sb-auth-gate {
+        padding: 12px 16px;
+        gap: 8px;
+      }
+      .sb-auth-field input { padding: 8px 10px; font-size: 13px; }
+      .sb-auth-submit { padding: 9px; font-size: 13px; }
+    }
   `;
   document.head.appendChild(style);
 
@@ -110,7 +128,7 @@
     let gate = document.getElementById('sb-auth-gate');
     if (gate) return gate;
 
-    const box = document.querySelector('.loader-box') || document.body;
+    const host = document.getElementById('sb-auth-slot') || document.querySelector('.loader-box') || document.body;
     gate = document.createElement('form');
     gate.id = 'sb-auth-gate';
     gate.autocomplete = 'on';
@@ -128,10 +146,10 @@
         <input id="sb-auth-pass" type="password" minlength="6" autocomplete="current-password" placeholder="Sua senha" />
       </div>
       <div id="sb-auth-msg" class="sb-auth-msg"></div>
-      <button id="sb-auth-submit" class="sb-auth-submit" type="submit">Entrar no SpaceBound</button>
+      <button id="sb-auth-submit" class="sb-auth-submit" type="submit">Entrar e Jogar</button>
       <button id="sb-auth-forgot" class="sb-auth-link" type="button">Esqueci minha senha</button>
     `;
-    box.appendChild(gate);
+    host.appendChild(gate);
 
     const setMode = (nextMode) => {
       mode = nextMode;
@@ -161,7 +179,7 @@
         passWrap.style.display = 'flex';
         passInput.required = true;
         passInput.autocomplete = 'current-password';
-        submitBtn.textContent = 'Entrar no SpaceBound';
+        submitBtn.textContent = 'Entrar e Jogar';
         forgotBtn.textContent = 'Esqueci minha senha';
       }
     };
@@ -260,6 +278,8 @@
     if (typeof onNeedLogin === 'function') onNeedLogin();
     const gate = ensureGateDom();
     gate.classList.add('visible');
+    const emailInput = gate.querySelector('#sb-auth-email');
+    if (emailInput) setTimeout(() => emailInput.focus(), 60);
     return new Promise((resolve) => {
       resolveAuth = resolve;
     });

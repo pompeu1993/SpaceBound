@@ -21,7 +21,10 @@ import struct
 import subprocess
 import threading
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
+from http import cookies as http_cookies
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent
@@ -259,7 +262,7 @@ class StarboundWebHandler(http.server.SimpleHTTPRequestHandler):
         clean_path = path_lower.split("?", 1)[0]
         is_versioned_binary = (
             ("?v=" in path_lower or "&v=" in path_lower)
-            and clean_path.endswith((".wasm", ".data", ".js", ".css"))
+            and clean_path.endswith((".wasm", ".data", ".js", ".css", ".png"))
         ) or clean_path.endswith((".mp3", ".svg"))
         if is_versioned_binary and not clean_path.startswith("/api/"):
             self.send_header("Cache-Control", "public, max-age=31536000, immutable")
@@ -287,8 +290,161 @@ class StarboundWebHandler(http.server.SimpleHTTPRequestHandler):
             return "application/octet-stream"
         return super().guess_type(path)
 
+    def _send_json(self, code, obj, extra_cookies=None):
+        payload = json.dumps(obj).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(payload)))
+        if extra_cookies:
+            for c in extra_cookies:
+                self.send_header("Set-Cookie", c)
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def _read_json_body(self):
+        length = int(self.headers.get("Content-Length", "0"))
+        raw = self.rfile.read(length).decode("utf-8", errors="replace") if length > 0 else "{}"
+        try:
+            return json.loads(raw)
+        except Exception:
+            return {}
+
+    def _parse_req_cookies(self):
+        jar = http_cookies.SimpleCookie()
+        raw = self.headers.get("Cookie", "")
+        if raw:
+            try:
+                jar.load(raw)
+            except Exception:
+                pass
+        return {k: urllib.parse.unquote(m.value) for k, m in jar.items()}
+
+    def _make_auth_cookies(self, access_tok, refresh_tok="", clear=False):
+        max_a = 0 if clear else 3600
+        max_r = 0 if clear else 60 * 60 * 24 * 30
+        out = [f"sb_access_token={urllib.parse.quote(access_tok or '')}; Path=/; HttpOnly; SameSite=Lax; Max-Age={max_a}"]
+        if refresh_tok or clear:
+            out.append(f"sb_refresh_token={urllib.parse.quote(refresh_tok or '')}; Path=/; HttpOnly; SameSite=Lax; Max-Age={max_r}")
+        return out
+
+    def _supabase_auth_req(self, endpoint, method="GET", body=None, user_token=""):
+        supa_url = get_env("SUPABASE_URL", "").rstrip("/")
+        supa_pub = get_env("SUPABASE_PUBLISHABLE_KEY") or get_env("SUPABASE_ANON_KEY", "")
+        if not supa_url or not supa_pub:
+            return None
+        headers = {"apikey": supa_pub, "Accept": "application/json"}
+        if user_token:
+            headers["Authorization"] = f"Bearer {user_token}"
+        elif supa_pub.startswith("eyJ"):
+            headers["Authorization"] = f"Bearer {supa_pub}"
+        data_bytes = None
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+            data_bytes = json.dumps(body).encode("utf-8")
+        req = urllib.request.Request(f"{supa_url}/auth/v1/{endpoint.lstrip('/')}", data=data_bytes, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                txt = resp.read().decode("utf-8", errors="replace")
+                return resp.status, (json.loads(txt) if txt else {})
+        except urllib.error.HTTPError as e:
+            txt = e.read().decode("utf-8", errors="replace")
+            try:
+                parsed = json.loads(txt)
+            except Exception:
+                parsed = {"message": txt}
+            return e.code, parsed
+        except Exception:
+            return None
+
     def do_POST(self):
         parsed_path = self.path.split("?", 1)[0]
+
+        if parsed_path == "/api/auth/login":
+            body = self._read_json_body()
+            email = str(body.get("email", "")).strip().lower()
+            password = str(body.get("password", ""))
+            if not email or not password:
+                self._send_json(400, {"ok": False, "error": "Informe e-mail e senha."})
+                return
+            supa = self._supabase_auth_req("token?grant_type=password", method="POST", body={"email": email, "password": password})
+            if supa is not None:
+                code, data = supa
+                if code == 200 and data.get("access_token"):
+                    user_obj = data.get("user") or {}
+                    app_meta = user_obj.get("app_metadata") or {}
+                    pub_user = {"id": user_obj.get("id", ""), "email": user_obj.get("email", email), "isAdmin": app_meta.get("role") == "admin"}
+                    self._send_json(200, {"ok": True, "authenticated": True, "user": pub_user}, self._make_auth_cookies(data["access_token"], data.get("refresh_token", "")))
+                    return
+                raw_err = str(data.get("msg") or data.get("error_description") or data.get("message") or "")
+                friendly = "E-mail ou senha incorretos." if "invalid login" in raw_err.lower() else (raw_err or "Falha no login.")
+                self._send_json(401, {"ok": False, "error": friendly})
+                return
+            # Fallback offline SQLite
+            pw_hash = hashlib.sha256(password.encode("utf-8")).hexdigest()
+            with DB_LOCK:
+                conn = sqlite3.connect(str(LOCAL_DB_PATH))
+                try:
+                    row = conn.execute("SELECT password_hash FROM accounts WHERE email = ?", (email,)).fetchone()
+                finally:
+                    conn.close()
+            if not row or row[0] != pw_hash:
+                self._send_json(401, {"ok": False, "error": "E-mail ou senha incorretos."})
+                return
+            tok = f"local:{email}"
+            self._send_json(200, {"ok": True, "authenticated": True, "user": {"id": email, "email": email, "isAdmin": email == "admin@teste.com"}}, self._make_auth_cookies(tok))
+            return
+
+        if parsed_path == "/api/auth/signup":
+            body = self._read_json_body()
+            email = str(body.get("email", "")).strip().lower()
+            password = str(body.get("password", ""))
+            if not email or "@" not in email or len(password) < 6:
+                self._send_json(400, {"ok": False, "error": "Informe e-mail válido e senha com pelo menos 6 caracteres."})
+                return
+            supa = self._supabase_auth_req("signup", method="POST", body={"email": email, "password": password})
+            if supa is not None:
+                code, data = supa
+                if code in (200, 201):
+                    if data.get("access_token"):
+                        user_obj = data.get("user") or {}
+                        pub_user = {"id": user_obj.get("id", ""), "email": user_obj.get("email", email), "isAdmin": False}
+                        self._send_json(200, {"ok": True, "authenticated": True, "emailConfirmationRequired": False, "user": pub_user}, self._make_auth_cookies(data["access_token"], data.get("refresh_token", "")))
+                        return
+                    self._send_json(200, {"ok": True, "authenticated": False, "emailConfirmationRequired": True, "message": "Conta criada! Verifique seu e-mail para confirmar antes de entrar."})
+                    return
+                self._send_json(400, {"ok": False, "error": str(data.get("msg") or data.get("message") or "Não foi possível cadastrar.")})
+                return
+            # Fallback offline SQLite
+            pw_hash = hashlib.sha256(password.encode("utf-8")).hexdigest()
+            storage_dir = "player_" + hashlib.sha256(email.encode("utf-8")).hexdigest()[:12]
+            with DB_LOCK:
+                conn = sqlite3.connect(str(LOCAL_DB_PATH))
+                try:
+                    conn.execute("INSERT OR REPLACE INTO accounts (email, password_hash, storage_dir, updated_at) VALUES (?, ?, ?, ?)", (email, pw_hash, storage_dir, time.time()))
+                    conn.commit()
+                finally:
+                    conn.close()
+            self._send_json(200, {"ok": True, "authenticated": True, "emailConfirmationRequired": False, "user": {"id": email, "email": email, "isAdmin": email == "admin@teste.com"}}, self._make_auth_cookies(f"local:{email}"))
+            return
+
+        if parsed_path == "/api/auth/recover":
+            body = self._read_json_body()
+            email = str(body.get("email", "")).strip().lower()
+            supa = self._supabase_auth_req("recover", method="POST", body={"email": email})
+            if supa is not None and supa[0] not in (200, 204):
+                self._send_json(400, {"ok": False, "error": str(supa[1].get("msg") or "Não foi possível enviar recuperação.")})
+                return
+            self._send_json(200, {"ok": True, "message": "Se este e-mail estiver cadastrado, enviamos um link de redefinição de senha."})
+            return
+
+        if parsed_path == "/api/auth/logout":
+            cks = self._parse_req_cookies()
+            tok = cks.get("sb_access_token", "")
+            if tok and not tok.startswith("local:"):
+                self._supabase_auth_req("logout", method="POST", user_token=tok)
+            self._send_json(200, {"ok": True, "authenticated": False}, self._make_auth_cookies("", "", clear=True))
+            return
+
         if parsed_path == "/api/client-log":
             length = int(self.headers.get("Content-Length", "0"))
             raw = self.rfile.read(length).decode("utf-8", errors="replace")
@@ -466,6 +622,31 @@ class StarboundWebHandler(http.server.SimpleHTTPRequestHandler):
             self._handle_websocket_proxy(BATTLE_PORT, 0x1)
             return
 
+        if parsed_path == "/api/auth/me":
+            cks = self._parse_req_cookies()
+            tok = cks.get("sb_access_token", "")
+            ref = cks.get("sb_refresh_token", "")
+            if tok.startswith("local:"):
+                em = tok[6:]
+                self._send_json(200, {"ok": True, "authenticated": True, "user": {"id": em, "email": em, "isAdmin": em == "admin@teste.com"}})
+                return
+            if tok:
+                supa = self._supabase_auth_req("user", method="GET", user_token=tok)
+                if supa and supa[0] == 200 and supa[1].get("id"):
+                    u = supa[1]
+                    app_meta = u.get("app_metadata") or {}
+                    self._send_json(200, {"ok": True, "authenticated": True, "user": {"id": u["id"], "email": u.get("email", ""), "isAdmin": app_meta.get("role") == "admin"}})
+                    return
+            if ref:
+                supa = self._supabase_auth_req("token?grant_type=refresh_token", method="POST", body={"refresh_token": ref})
+                if supa and supa[0] == 200 and supa[1].get("access_token") and supa[1].get("user"):
+                    u = supa[1]["user"]
+                    app_meta = u.get("app_metadata") or {}
+                    self._send_json(200, {"ok": True, "authenticated": True, "user": {"id": u["id"], "email": u.get("email", ""), "isAdmin": app_meta.get("role") == "admin"}}, self._make_auth_cookies(supa[1]["access_token"], supa[1].get("refresh_token", "")))
+                    return
+            self._send_json(401, {"ok": False, "authenticated": False, "user": None})
+            return
+
         if parsed_path == "/api/config":
             supa_url = get_env("SUPABASE_URL", "https://pcreesxwkfvknsgkmnju.supabase.co")
             supa_pub = get_env("SUPABASE_PUBLISHABLE_KEY") or get_env("SUPABASE_ANON_KEY", "")
@@ -474,11 +655,11 @@ class StarboundWebHandler(http.server.SimpleHTTPRequestHandler):
             game_ws_url = get_env("GAME_WS_URL", "")
             cfg = {
                 "gameName": "SpaceBound",
-                "buildVersion": "v18",
+                "buildVersion": "v19",
                 "supabaseUrl": supa_url,
                 "supabasePublishableKey": supa_pub,
                 "supabaseAnonKey": supa_pub,
-                "authRequired": False,
+                "authRequired": True,
                 "packedPakUrl": pak_url,
                 "packedPakManifestUrl": pak_manifest,
                 "packedPakSize": LOCAL_PAK_PATH.stat().st_size if LOCAL_PAK_PATH.is_file() else 0,
