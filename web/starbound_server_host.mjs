@@ -224,7 +224,8 @@ function startSupabaseRealtimeBridge() {
   let ws = null;
   let refCounter = 1;
   let hbTimer = null;
-  const sessionsBySid = new Map(); // sid -> { connId, topic, txSeq, rxBuffers }
+  const sessionsBySid = new Map(); // sid -> { connId, topic, txSeq, rxBuffers, ready }
+  const pendingJoinCallbacks = new Map(); // ref -> fn
 
   const nextRef = () => String(refCounter++);
   const rawSend = (obj) => {
@@ -232,12 +233,14 @@ function startSupabaseRealtimeBridge() {
       ws.send(JSON.stringify(obj));
     }
   };
-  const joinTopic = (topic) => {
+  const joinTopic = (topic, onJoined = null) => {
+    const ref = nextRef();
+    if (onJoined) pendingJoinCallbacks.set(ref, onJoined);
     rawSend({
       topic,
       event: 'phx_join',
       payload: { config: { broadcast: { ack: false, self: false }, presence: { key: '' } } },
-      ref: nextRef(),
+      ref,
     });
   };
   const sendBroadcast = (topic, event, payload) => {
@@ -270,6 +273,7 @@ function startSupabaseRealtimeBridge() {
 
     ws.onopen = () => {
       console.log('[Bridge-Supabase] Conectado! Aceitando jogadores online do Vercel/Mobile em realtime:spacebound-net-lobby');
+      pendingJoinCallbacks.clear();
       joinTopic('realtime:spacebound-net-lobby');
       clearInterval(hbTimer);
       hbTimer = setInterval(() => {
@@ -280,6 +284,16 @@ function startSupabaseRealtimeBridge() {
     ws.onmessage = (ev) => {
       let msg;
       try { msg = JSON.parse(String(ev.data)); } catch { return; }
+
+      if (msg.event === 'phx_reply' && msg.ref && pendingJoinCallbacks.has(msg.ref)) {
+        const cb = pendingJoinCallbacks.get(msg.ref);
+        pendingJoinCallbacks.delete(msg.ref);
+        if (msg.payload && msg.payload.status === 'ok') {
+          try { cb(); } catch {}
+        }
+        return;
+      }
+
       if (msg.event !== 'broadcast' || !msg.payload) return;
 
       const evName = msg.payload.event;
@@ -287,37 +301,51 @@ function startSupabaseRealtimeBridge() {
 
       if (msg.topic === 'realtime:spacebound-net-lobby' && evName === 'client_connect' && data.s) {
         const sid = String(data.s);
-        if (sessionsBySid.has(sid)) return;
+        if (sessionsBySid.has(sid)) {
+          // Cliente repetiu client_connect enquanto aguardava ACK -> reenvia ACK se já entrou no canal
+          const existing = sessionsBySid.get(sid);
+          if (existing && existing.ready) {
+            sendBroadcast(existing.topic, 's2c_ack', { s: sid, nodeId: NODE_ID });
+          }
+          return;
+        }
         const topic = `realtime:spacebound-net-${sid}`;
         const connId = nextConnId++;
 
-        const sess = { connId, sid, topic, txSeq: 0, rxBuffers: new Map() };
+        const sess = { connId, sid, topic, txSeq: 0, rxBuffers: new Map(), ready: false };
         sessionsBySid.set(sid, sess);
 
-        clients.set(connId, {
-          type: 'supabase',
-          sendFrame: (buf) => {
-            const totalChunks = Math.max(1, Math.ceil(buf.length / RAW_CHUNK_BYTES));
-            const q = ++sess.txSeq;
-            for (let i = 0; i < totalChunks; i++) {
-              const slice = buf.subarray(i * RAW_CHUNK_BYTES, Math.min((i + 1) * RAW_CHUNK_BYTES, buf.length));
-              sendBroadcast(topic, 's2c', { s: sid, q, i, n: totalChunks, d: slice.toString('base64') });
-            }
-          },
-          close: () => closeSupaSession(sid, true),
-        });
-
-        let ok = 0;
-        try { ok = mod._server_ws_connect(connId); } catch {}
-        if (!ok) {
-          closeSupaSession(sid, true);
-          return;
-        }
-        joinTopic(topic);
-        setTimeout(() => {
+        // Entra no canal dedicado da sessão ANTES de conectar ao UniverseServer (evita perder o 1º pacote de handshake!)
+        joinTopic(topic, () => {
+          if (!sessionsBySid.has(sid)) return;
+          sess.ready = true;
           sendBroadcast(topic, 's2c_ack', { s: sid, nodeId: NODE_ID });
-        }, 120);
-        console.log(`[Bridge-Supabase] Jogador online conectado via Vercel/Supabase (sid=${sid}, connId=${connId}, ativos=${clients.size})`);
+
+          clients.set(connId, {
+            type: 'supabase',
+            sendFrame: (buf) => {
+              const totalChunks = Math.max(1, Math.ceil(buf.length / RAW_CHUNK_BYTES));
+              const q = ++sess.txSeq;
+              for (let i = 0; i < totalChunks; i++) {
+                const slice = buf.subarray(i * RAW_CHUNK_BYTES, Math.min((i + 1) * RAW_CHUNK_BYTES, buf.length));
+                sendBroadcast(topic, 's2c', { s: sid, q, i, n: totalChunks, d: slice.toString('base64') });
+              }
+            },
+            close: () => closeSupaSession(sid, true),
+          });
+
+          // Aguarda 80ms para o cliente receber s2c_ack antes do servidor disparar o ProtocolRequest
+          setTimeout(() => {
+            if (!sessionsBySid.has(sid)) return;
+            let ok = 0;
+            try { ok = mod._server_ws_connect(connId); } catch {}
+            if (!ok) {
+              closeSupaSession(sid, true);
+              return;
+            }
+            console.log(`[Bridge-Supabase] Jogador online conectado via Vercel/Supabase (sid=${sid}, connId=${connId}, ativos=${clients.size})`);
+          }, 80);
+        });
         return;
       }
 

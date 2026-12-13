@@ -353,16 +353,23 @@
       if (typeof fakeWs.onclose === 'function') fakeWs.onclose({ code: 1000, reason });
     };
 
-    dataCh.onBroadcast('s2c_ack', (msg) => {
-      if (!msg || msg.s !== sid) return;
+    const markOpen = () => {
       if (fakeWs.readyState !== WebSocket.CONNECTING) return;
       clearTimeout(connectTimeout);
+      clearTimeout(retryConnectTimer);
       fakeWs.readyState = WebSocket.OPEN;
       if (typeof fakeWs.onopen === 'function') fakeWs.onopen({});
+    };
+
+    dataCh.onBroadcast('s2c_ack', (msg) => {
+      if (!msg || msg.s !== sid) return;
+      markOpen();
     });
 
     dataCh.onBroadcast('s2c', (msg) => {
-      if (!msg || msg.s !== sid || fakeWs.readyState !== WebSocket.OPEN) return;
+      if (!msg || msg.s !== sid || fakeWs.readyState === WebSocket.CLOSED) return;
+      // Se o primeiro pacote s2c chegar junto ou antes do s2c_ack, promove a sessão para OPEN sem descartá-lo
+      if (fakeWs.readyState === WebSocket.CONNECTING) markOpen();
       const { q, i, n, d } = msg;
       const chunkBytes = base64ToBytes(d || '');
       if (n <= 1) {
@@ -397,15 +404,21 @@
       handleClose('servidor encerrou sessão');
     });
 
+    let retryConnectTimer = null;
     const connectTimeout = setTimeout(() => {
       if (fakeWs.readyState === WebSocket.CONNECTING) {
         handleClose('servidor dedicado offline no canal Supabase');
       }
-    }, 10000);
+    }, 15000);
 
     lobby.subscribe();
     dataCh.onJoin(() => {
       lobby.send('client_connect', { s: sid, ts: Date.now() });
+      retryConnectTimer = setTimeout(() => {
+        if (fakeWs.readyState === WebSocket.CONNECTING) {
+          lobby.send('client_connect', { s: sid, ts: Date.now() });
+        }
+      }, 2500);
     });
     dataCh.subscribe();
 

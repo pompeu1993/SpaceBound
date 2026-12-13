@@ -111,11 +111,18 @@
     .sb-auth-link:hover { text-decoration: underline; background: none; }
     @media (max-height: 520px) {
       #sb-auth-gate {
-        padding: 12px 16px;
-        gap: 8px;
+        padding: 10px 14px;
+        gap: 6px;
+        max-width: 340px;
       }
-      .sb-auth-field input { padding: 8px 10px; font-size: 13px; }
-      .sb-auth-submit { padding: 9px; font-size: 13px; }
+      .sb-auth-tabs { padding: 3px; }
+      .sb-auth-tab { padding: 5px; font-size: 12px; }
+      .sb-auth-field { gap: 3px; }
+      .sb-auth-field label { font-size: 11px; }
+      .sb-auth-field input { padding: 6px 10px; font-size: 12.5px; }
+      .sb-auth-msg { min-height: 0; font-size: 11px; }
+      .sb-auth-submit { padding: 8px; font-size: 13px; }
+      .sb-auth-link { font-size: 11.5px; padding: 0; }
     }
   `;
   document.head.appendChild(style);

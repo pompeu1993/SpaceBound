@@ -147,7 +147,12 @@
       padding: 20px;
       background: #030610;
       overflow-y: auto;
+      scrollbar-width: none;
       transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    #launcher-overlay::-webkit-scrollbar {
+      display: none;
     }
 
     #launcher-overlay.fade-out {
@@ -273,8 +278,9 @@
     }
 
     @media (max-height: 540px) {
-      .loader-box { gap: 10px; }
-      .loader-logo { width: min(290px, 56vw); }
+      #launcher-overlay { padding: 8px 14px; }
+      .loader-box { gap: 6px; }
+      .loader-logo { width: min(230px, 46vw); }
     }
 
     #console-drawer {
@@ -299,9 +305,9 @@
       display: none;
     }
   </style>
-  <link rel="stylesheet" href="mobile.css?v=v19" />
-  <link rel="stylesheet" href="battle.css?v=v19" />
-  <link rel="stylesheet" href="admin_panel.css?v=v19" />
+  <link rel="stylesheet" href="mobile.css?v=v20" />
+  <link rel="stylesheet" href="battle.css?v=v20" />
+  <link rel="stylesheet" href="admin_panel.css?v=v20" />
 </head>
 
 <body class="mobile-header-hidden">
@@ -444,9 +450,9 @@
   </main>
 
   <script src="title_bg.js?v=v20"></script>
-  <script src="asset_cache.js?v=v19"></script>
-  <script src="supabase_auth.js?v=v19"></script>
-  <script src="supabase_realtime.js?v=v19"></script>
+  <script src="asset_cache.js?v=v20"></script>
+  <script src="supabase_auth.js?v=v20"></script>
+  <script src="supabase_realtime.js?v=v20"></script>
   <script>
     const BUILD_VERSION = 'v19';
     const URL_PARAMS = new URLSearchParams(window.location.search);
@@ -611,6 +617,7 @@
     let dbLoadedCount = 0;
     const TOTAL_DBS_APPROX = 36;
     let authenticatedUser = null;
+    let cppAutoLoginReached = false;
 
     function appendLog(text) {
       const str = String(text);
@@ -643,10 +650,21 @@
           revealGameCanvas();
         } else {
           setLoaderProgress(96, 'Entrando no servidor SpaceBound...');
+          // Segurança: usa flag própria do C++ (st.loggedInEmail já vem preenchido do supabase_auth.js!)
+          setTimeout(() => {
+            if (!cppAutoLoginReached && !overlayHidden) {
+              appendLog('[AVISO] Auto-login C++ não respondeu em 4s — exibindo tela do jogo.');
+              revealGameCanvas();
+            }
+          }, 4000);
         }
       }
       if (str.includes('TitleScreen: Auto-entrando direto no jogo')) {
+        cppAutoLoginReached = true;
         setLoaderProgress(98, 'Conectando ao servidor SpaceBound...');
+      }
+      if (str.includes('TitleScreen: Conta nova sem personagem')) {
+        cppAutoLoginReached = true;
       }
       if (str.includes('Menu de Opcoes (OptionsMenu) aberto com sucesso!')) st.optionsMenuOpened = true;
       if (str.includes('TitleScreen: Botao START GAME ocultado')) st.startGameHidden = true;
@@ -655,25 +673,35 @@
       if (str.includes('TitleScreen: Nova conta cadastrada no banco local:')) st.accountRegistered = true;
       if (str.includes('TitleScreen: Senha redefinida para conta local')) st.passwordReset = true;
       if (str.includes('TitleScreen: Login efetuado com sucesso para ')) {
+        cppAutoLoginReached = true;
         const m = str.match(/Login efetuado com sucesso para ([^\s(]+)/);
         st.loggedInEmail = m ? m[1] : 'logged_in';
         if (window.__SPACEBOUND_ADMIN__) window.__SPACEBOUND_ADMIN__.refresh();
       }
       if (str.includes('TitleScreen: Tela de Selecao de Personagem aberta para')) {
+        cppAutoLoginReached = true;
         st.charSelectionOpened = true;
         revealGameCanvas();
       }
       if (str.includes('TitleScreen: Tela de Criacao de Personagem aberta para')) {
+        cppAutoLoginReached = true;
         st.charCreationOpened = true;
         revealGameCanvas();
       }
       if (str.includes('TitleScreen: Tela de Selecao de Servidor aberta')) st.serverSelectionOpened = true;
       if (str.includes('TitleScreen: Conectando ao servidor Principal (Online - Local)')) {
+        cppAutoLoginReached = true;
         st.principalServerConnected = true;
         setLoaderProgress(99, 'Entrando no universo SpaceBound...');
+        // Segurança: revela o jogo se a conexão demorar mais de 12s (exibe o status/cinemática do motor)
+        setTimeout(revealGameCanvas, 12000);
       }
-      if (str.includes('UniverseClient: Connected to server') || str.includes('UniverseServer: Spawning player') || str.includes('UniverseServer: Reviving player')) {
+      if (str.includes('Join failed') || str.includes('ClientApplication: Error') || str.includes('Conexão encerrada')) {
         revealGameCanvas();
+      }
+      if (str.includes('UniverseClient: Connected to server') || str.includes('UniverseServer: Spawning player') || str.includes('UniverseServer: Reviving player') || str.includes('[MULTIPLAYER] Conectado')) {
+        if (str.includes('[MULTIPLAYER] Conectado')) setTimeout(revealGameCanvas, 2500);
+        else revealGameCanvas();
       }
       if (str.includes('Novo jogador detectado no servidor Principal! Concedendo itens iniciais')) st.newPlayerEquipped = true;
       if (str.includes('Novo jogador posicionado na nave em orbita do planeta inicial do servidor:')) {
@@ -1045,14 +1073,7 @@
       setLoaderProgress(66, 'Carregando dados da conta...');
       await restoreStorageFromDb();
 
-      // Injeta usuário autenticado no ambiente C++ -> pula Menu Principal e 2º Login!
-      if (authenticatedUser && authenticatedUser.email && window.Module && window.Module.ENV) {
-        window.Module.ENV.SPACEBOUND_AUTH_EMAIL = String(authenticatedUser.email);
-        if (authenticatedUser.id) {
-          window.Module.ENV.SPACEBOUND_AUTH_UID = String(authenticatedUser.id);
-        }
-      }
-
+      // (O e-mail autenticado já foi injetado no ambiente C++ via Module.preRun, antes dos construtores do libc lerem o environ)
       setLoaderProgress(70, 'Carregando SpaceBound...');
       await new Promise((r) => setTimeout(r, 30));
       canvas.focus();
@@ -1182,6 +1203,9 @@
         loaderProgressEl.classList.remove('hidden-for-auth');
       }
 
+      // Só agora carrega o motor: o e-mail autenticado precisa estar no ENV antes do runtime iniciar
+      startWasmEngine();
+
       setLoaderProgress(14, 'Carregando SpaceBound...');
 
       const [dbFiles, cached] = await Promise.all([
@@ -1210,6 +1234,16 @@
     window.Module = {
       noInitialRun: true,
       canvas: canvas,
+      // Executa ANTES dos construtores globais (libc lê o environ uma única vez na inicialização do runtime)
+      preRun: [function injectAuthEnv() {
+        try {
+          const env = window.Module && window.Module.ENV;
+          if (env && authenticatedUser && authenticatedUser.email) {
+            env.SPACEBOUND_AUTH_EMAIL = String(authenticatedUser.email);
+            if (authenticatedUser.id) env.SPACEBOUND_AUTH_UID = String(authenticatedUser.id);
+          }
+        } catch {}
+      }],
       locateFile: (path, prefix) => `${prefix || ''}${path}?v=${BUILD_VERSION}`,
       print: (text) => appendLog(text),
       printErr: (text) => appendLog('[ERR] ' + text),
@@ -1241,21 +1275,35 @@
       document.body.appendChild(s);
     }
 
-    if (window.crossOriginIsolated) {
-      loadWasmEngineScript();
-    } else if (window.isSecureContext) {
-      setTimeout(() => {
-        if (!window.crossOriginIsolated && sessionStorage.getItem('sb_coi_reloaded')) {
-          showFallback('Isolamento cross-origin indisponível neste navegador.', { showRetry: true });
-        }
-      }, 2500);
+    // Pré-aquece o cache HTTP dos binários do motor enquanto o jogador faz login (sem iniciar o runtime ainda)
+    function warmEngineCache() {
+      for (const f of ['starbound.wasm', 'starbound.data', 'starbound.js']) {
+        fetch(`${f}?v=${BUILD_VERSION}`, { credentials: 'same-origin' }).catch(() => {});
+      }
     }
+
+    let wasmEngineRequested = false;
+    function startWasmEngine() {
+      if (wasmEngineRequested) return;
+      wasmEngineRequested = true;
+      if (window.crossOriginIsolated) {
+        loadWasmEngineScript();
+      } else if (window.isSecureContext) {
+        setTimeout(() => {
+          if (!window.crossOriginIsolated && sessionStorage.getItem('sb_coi_reloaded')) {
+            showFallback('Isolamento cross-origin indisponível neste navegador.', { showRetry: true });
+          }
+        }, 2500);
+      }
+    }
+
+    if (window.crossOriginIsolated) warmEngineCache();
     runParallelPreflight();
   </script>
-  <script src="cyberpunk_music.js?v=v19"></script>
-  <script src="mobile.js?v=v19"></script>
-  <script src="battle.js?v=v19"></script>
-  <script src="admin_panel.js?v=v19"></script>
+  <script src="cyberpunk_music.js?v=v20"></script>
+  <script src="mobile.js?v=v20"></script>
+  <script src="battle.js?v=v20"></script>
+  <script src="admin_panel.js?v=v20"></script>
 </body>
 
 </html>

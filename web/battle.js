@@ -169,14 +169,17 @@
   // =========================================================================
   let supaTransport = null;
 
+  function isLocalHostname() {
+    const h = location.hostname || '';
+    return h === 'localhost' || h === '127.0.0.1' || /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[01])\./.test(h);
+  }
+
   function shouldUseSupabaseBattle() {
     const sb = window.__SPACEBOUND_SUPABASE__;
     if (!sb || !sb.isConfigured()) return false;
     const cfg = sb.getConfig() || {};
     if (cfg.multiplayerMode === 'supabase') return true;
-    const h = location.hostname || '';
-    const isLocal = h === 'localhost' || h === '127.0.0.1' || /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[01])\./.test(h);
-    return !isLocal;
+    return !isLocalHostname();
   }
 
   function connectWs() {
@@ -187,6 +190,8 @@
       if (st.telemetry) wsSend({ type: 'telemetry', ...st.telemetry });
       return;
     }
+    // Em produção (ex: Vercel), aguarda /api/config configurar o Supabase Realtime em vez de tentar /ws-battle local
+    if (!isLocalHostname()) return;
 
     if (st.ws && (st.ws.readyState === WebSocket.OPEN || st.ws.readyState === WebSocket.CONNECTING)) return;
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -1367,5 +1372,7 @@
     closeResult: () => $('sb-result-close').click(),
   };
 
-  connectWs();
+  if (isLocalHostname()) {
+    connectWs();
+  }
 })();
