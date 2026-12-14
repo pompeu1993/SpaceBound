@@ -124,12 +124,160 @@
       .sb-auth-submit { padding: 8px; font-size: 13px; }
       .sb-auth-link { font-size: 11.5px; padding: 0; }
     }
+
+    /* Barra de Informações da Conta + Botão Logout na Tela de Seleção/Criação de Personagem */
+    #sb-account-bar {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top, 10px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 28;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      max-width: calc(100vw - 24px);
+      padding: 7px 12px 7px 14px;
+      border-radius: 999px;
+      background: rgba(7, 13, 27, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      color: #f1f5f9;
+      font-size: 12.5px;
+      pointer-events: auto;
+    }
+    #sb-account-bar.visible { display: flex; }
+    .sb-acc-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.85);
+      flex-shrink: 0;
+    }
+    .sb-acc-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+      text-align: left;
+    }
+    .sb-acc-email {
+      font-weight: 600;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 240px;
+    }
+    .sb-acc-sub {
+      font-size: 10.5px;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .sb-acc-badge {
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      color: #7dd3fc;
+    }
+    .sb-acc-badge.admin {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fcd34d;
+    }
+    .sb-acc-logout {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      background: rgba(127, 29, 29, 0.55);
+      color: #fecaca;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+    .sb-acc-logout:hover {
+      background: rgba(220, 38, 38, 0.8);
+      border-color: #f87171;
+      color: #fff;
+    }
+    @media (max-width: 640px) {
+      #sb-account-bar {
+        top: max(46px, calc(env(safe-area-inset-top, 0px) + 46px));
+        gap: 8px;
+        padding: 6px 10px 6px 12px;
+        font-size: 11.5px;
+      }
+      .sb-acc-email { max-width: 150px; }
+      .sb-acc-logout { padding: 5px 10px; font-size: 11px; }
+    }
   `;
   document.head.appendChild(style);
 
   let currentUser = null;
   let mode = 'login'; // 'login' | 'signup' | 'recover'
   let resolveAuth = null;
+  let accountBarEl = null;
+  let currentAppState = 0; // 0=splash, 1=title/charselect, 2=ingame
+  let forceShowAccountBar = false;
+
+  function ensureAccountBarDom() {
+    if (accountBarEl) return accountBarEl;
+    const bar = document.createElement('div');
+    bar.id = 'sb-account-bar';
+    bar.setAttribute('aria-label', 'Conta Conectada');
+    bar.innerHTML = `
+      <span class="sb-acc-dot" aria-hidden="true"></span>
+      <div class="sb-acc-meta">
+        <span class="sb-acc-email" id="sb-acc-email">-</span>
+        <span class="sb-acc-sub">
+          <span class="sb-acc-badge" id="sb-acc-badge">CONECTADO</span>
+          <span id="sb-acc-server">SpaceBound Principal</span>
+        </span>
+      </div>
+      <button id="sb-acc-logout-btn" class="sb-acc-logout" type="button" title="Sair da conta e voltar ao login">🚪 Sair</button>
+    `;
+    document.body.appendChild(bar);
+    bar.querySelector('#sb-acc-logout-btn').addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      logout();
+    });
+    accountBarEl = bar;
+    return bar;
+  }
+
+  function updateAccountBarVisibility() {
+    const email = (currentUser && currentUser.email) || (window.__STARBOUND_TEST_STATE__ && window.__STARBOUND_TEST_STATE__.loggedInEmail) || '';
+    const ov = document.getElementById('launcher-overlay');
+    const loaderVisible = Boolean(ov && ov.style.display !== 'none' && !ov.classList.contains('fade-out'));
+    const onTitleOrCharScreen = (currentAppState === 1 || forceShowAccountBar) && currentAppState !== 2;
+    const shouldShow = Boolean(email && !loaderVisible && onTitleOrCharScreen);
+
+    if (!shouldShow) {
+      if (accountBarEl) accountBarEl.classList.remove('visible');
+      return;
+    }
+
+    const bar = ensureAccountBarDom();
+    const isAdmin = Boolean((currentUser && currentUser.isAdmin) || email.toLowerCase() === 'admin@teste.com');
+    bar.querySelector('#sb-acc-email').textContent = email;
+    const badge = bar.querySelector('#sb-acc-badge');
+    badge.textContent = isAdmin ? 'ADMIN' : 'ONLINE';
+    badge.classList.toggle('admin', isAdmin);
+    bar.classList.add('visible');
+  }
 
   function ensureGateDom() {
     let gate = document.getElementById('sb-auth-gate');
@@ -259,6 +407,7 @@
     }
     const btnLogout = document.getElementById('btn-logout');
     if (btnLogout) btnLogout.style.display = 'inline-flex';
+    updateAccountBarVisibility();
   }
 
   async function checkSession() {
@@ -297,6 +446,9 @@
       await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
     } catch {}
     currentUser = null;
+    try {
+      localStorage.removeItem('starbound_local_db_v1');
+    } catch {}
     window.location.reload();
   }
 
@@ -305,5 +457,16 @@
     ensureSession,
     logout,
     getUser: () => currentUser,
+    setAppState: (stateCode) => {
+      currentAppState = Number(stateCode) || 0;
+      if (currentAppState === 2) forceShowAccountBar = false;
+      updateAccountBarVisibility();
+    },
+    setCharScreenVisible: (visible) => {
+      forceShowAccountBar = Boolean(visible);
+      if (visible && currentAppState === 0) currentAppState = 1;
+      updateAccountBarVisibility();
+    },
+    refreshAccountBar: updateAccountBarVisibility,
   };
 })();

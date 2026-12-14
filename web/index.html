@@ -449,10 +449,10 @@
     <div id="console-drawer"></div>
   </main>
 
-  <script src="title_bg.js?v=v20"></script>
-  <script src="asset_cache.js?v=v20"></script>
-  <script src="supabase_auth.js?v=v20"></script>
-  <script src="supabase_realtime.js?v=v20"></script>
+  <script src="title_bg.js?v=v21"></script>
+  <script src="asset_cache.js?v=v21"></script>
+  <script src="supabase_auth.js?v=v21"></script>
+  <script src="supabase_realtime.js?v=v21"></script>
   <script>
     const BUILD_VERSION = 'v19';
     const URL_PARAMS = new URLSearchParams(window.location.search);
@@ -570,7 +570,9 @@
       setTimeout(() => {
         launcherOverlay.style.display = 'none';
         if (window.__SPACEBOUND_TITLE_BG__) window.__SPACEBOUND_TITLE_BG__.stop();
+        if (window.__SPACEBOUND_AUTH__) window.__SPACEBOUND_AUTH__.refreshAccountBar();
       }, 480);
+      if (window.__SPACEBOUND_AUTH__) window.__SPACEBOUND_AUTH__.refreshAccountBar();
       canvas.focus();
     }
 
@@ -681,11 +683,13 @@
       if (str.includes('TitleScreen: Tela de Selecao de Personagem aberta para')) {
         cppAutoLoginReached = true;
         st.charSelectionOpened = true;
+        if (window.__SPACEBOUND_AUTH__) window.__SPACEBOUND_AUTH__.setCharScreenVisible(true);
         revealGameCanvas();
       }
       if (str.includes('TitleScreen: Tela de Criacao de Personagem aberta para')) {
         cppAutoLoginReached = true;
         st.charCreationOpened = true;
+        if (window.__SPACEBOUND_AUTH__) window.__SPACEBOUND_AUTH__.setCharScreenVisible(true);
         revealGameCanvas();
       }
       if (str.includes('TitleScreen: Tela de Selecao de Servidor aberta')) st.serverSelectionOpened = true;
@@ -697,6 +701,7 @@
         setTimeout(revealGameCanvas, 12000);
       }
       if (str.includes('Join failed') || str.includes('ClientApplication: Error') || str.includes('Conexão encerrada')) {
+        if (window.__SPACEBOUND_AUTH__) window.__SPACEBOUND_AUTH__.setCharScreenVisible(true);
         revealGameCanvas();
       }
       if (str.includes('UniverseClient: Connected to server') || str.includes('UniverseServer: Spawning player') || str.includes('UniverseServer: Reviving player') || str.includes('[MULTIPLAYER] Conectado')) {
@@ -1300,10 +1305,10 @@
     if (window.crossOriginIsolated) warmEngineCache();
     runParallelPreflight();
   </script>
-  <script src="cyberpunk_music.js?v=v20"></script>
-  <script src="mobile.js?v=v20"></script>
-  <script src="battle.js?v=v20"></script>
-  <script src="admin_panel.js?v=v20"></script>
+  <script src="cyberpunk_music.js?v=v21"></script>
+  <script src="mobile.js?v=v21"></script>
+  <script src="battle.js?v=v21"></script>
+  <script src="admin_panel.js?v=v21"></script>
 </body>
 
 </html>

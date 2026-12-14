@@ -242,6 +242,9 @@
       state.headerHidden = true;
     }
     syncHudClasses();
+    if (window.__SPACEBOUND_AUTH__) {
+      window.__SPACEBOUND_AUTH__.setAppState(state.appState);
+    }
     if (window.__STARBOUND_TEST_STATE__) {
       window.__STARBOUND_TEST_STATE__.mobileAppState = state.appState;
     }

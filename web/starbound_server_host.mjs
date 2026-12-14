@@ -312,20 +312,20 @@ function startSupabaseRealtimeBridge() {
         const topic = `realtime:spacebound-net-${sid}`;
         const connId = nextConnId++;
 
-        const sess = { connId, sid, topic, txSeq: 0, rxBuffers: new Map(), ready: false };
+        const sess = { connId, sid, topic, txSeq: 0, rxBuffers: new Map(), ready: false, earlyIncoming: [], rxCount: 0, txCount: 0 };
         sessionsBySid.set(sid, sess);
 
-        // Entra no canal dedicado da sessão ANTES de conectar ao UniverseServer (evita perder o 1º pacote de handshake!)
+        // Entra no canal dedicado da sessão, registra connId no UniverseServer ANTES de enviar s2c_ack
+        // (garante que ProtocolRequestPacket do cliente nunca chegue antes de _server_ws_connect!)
         joinTopic(topic, () => {
           if (!sessionsBySid.has(sid)) return;
-          sess.ready = true;
-          sendBroadcast(topic, 's2c_ack', { s: sid, nodeId: NODE_ID });
 
           clients.set(connId, {
             type: 'supabase',
             sendFrame: (buf) => {
               const totalChunks = Math.max(1, Math.ceil(buf.length / RAW_CHUNK_BYTES));
               const q = ++sess.txSeq;
+              sess.txCount++;
               for (let i = 0; i < totalChunks; i++) {
                 const slice = buf.subarray(i * RAW_CHUNK_BYTES, Math.min((i + 1) * RAW_CHUNK_BYTES, buf.length));
                 sendBroadcast(topic, 's2c', { s: sid, q, i, n: totalChunks, d: slice.toString('base64') });
@@ -334,17 +334,21 @@ function startSupabaseRealtimeBridge() {
             close: () => closeSupaSession(sid, true),
           });
 
-          // Aguarda 80ms para o cliente receber s2c_ack antes do servidor disparar o ProtocolRequest
-          setTimeout(() => {
-            if (!sessionsBySid.has(sid)) return;
-            let ok = 0;
-            try { ok = mod._server_ws_connect(connId); } catch {}
-            if (!ok) {
-              closeSupaSession(sid, true);
-              return;
-            }
-            console.log(`[Bridge-Supabase] Jogador online conectado via Vercel/Supabase (sid=${sid}, connId=${connId}, ativos=${clients.size})`);
-          }, 80);
+          let ok = 0;
+          try { ok = mod._server_ws_connect(connId); } catch {}
+          if (!ok) {
+            closeSupaSession(sid, true);
+            return;
+          }
+
+          sess.ready = true;
+          // Drena quaisquer pacotes c2s que tenham chegado durante o phx_join
+          while (sess.earlyIncoming.length) {
+            pushIncomingPacket(sess.connId, sess.earlyIncoming.shift());
+          }
+          // Só envia s2c_ack DEPOIS de connId estar 100% pronto no UniverseServer!
+          sendBroadcast(topic, 's2c_ack', { s: sid, nodeId: NODE_ID });
+          console.log(`[Bridge-Supabase] Jogador online conectado via Vercel/Supabase (sid=${sid}, connId=${connId}, ativos=${clients.size})`);
         });
         return;
       }
@@ -354,8 +358,13 @@ function startSupabaseRealtimeBridge() {
         if (!sess) return;
         const { q, i, n, d } = data;
         const chunk = Buffer.from(d || '', 'base64');
+        const deliver = (fullBuf) => {
+          sess.rxCount++;
+          if (sess.ready) pushIncomingPacket(sess.connId, fullBuf);
+          else sess.earlyIncoming.push(fullBuf);
+        };
         if (n <= 1) {
-          pushIncomingPacket(sess.connId, chunk);
+          deliver(chunk);
           return;
         }
         let entry = sess.rxBuffers.get(q);
@@ -369,7 +378,7 @@ function startSupabaseRealtimeBridge() {
         }
         if (entry.count === entry.total) {
           sess.rxBuffers.delete(q);
-          pushIncomingPacket(sess.connId, Buffer.concat(entry.parts));
+          deliver(Buffer.concat(entry.parts));
         }
         return;
       }
