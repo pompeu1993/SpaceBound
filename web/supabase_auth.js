@@ -378,6 +378,10 @@
         if (data.authenticated && data.user) {
           currentUser = data.user;
           applyAuthenticatedUser(currentUser);
+          try {
+            const ae = document.activeElement;
+            if (ae && gate.contains(ae)) ae.blur();
+          } catch {}
           gate.classList.remove('visible');
           if (resolveAuth) {
             const done = resolveAuth;

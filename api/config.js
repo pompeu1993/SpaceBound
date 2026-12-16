@@ -15,7 +15,7 @@ export default function handler(req, res) {
 
   res.status(200).json({
     gameName: 'SpaceBound',
-    buildVersion: 'v19',
+    buildVersion: 'v21',
     supabaseUrl: url,
     supabasePublishableKey: publishableKey,
     supabaseAnonKey: publishableKey,

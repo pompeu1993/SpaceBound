@@ -50,6 +50,11 @@ const SUPABASE_ANON_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SU
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const NODE_ID = process.env.SPACEBOUND_NODE_ID || `node-${os.hostname().toLowerCase().replace(/[^a-z0-9-]/g, '')}`;
 const RAW_CHUNK_BYTES = 120 * 1024;
+const BATCH_MAX_RAW_BYTES = 72 * 1024; // ~96 KB em base64 (bem abaixo do limite de 250 KB do Supabase Realtime)
+const BATCH_INTERVAL_MS = 33; // Máx ~30 broadcasts/s por jogador (reduz 5-10x o tráfego para ficar seguro sob 100 msg/s)
+const BATCH_MICRO_COALESCE_MS = 4; // Agrupa pacotes gerados no mesmo tick com latência imperceptível (~4ms)
+const BATCH_MAX_FRAMES = 96;
+const SUPA_IDLE_TIMEOUT_MS = 45000; // Desconecta sessões fantasmas após 45s sem qualquer pacote do cliente
 
 process.chdir(__dirname);
 fs.mkdirSync(path.join(__dirname, 'server_storage', 'universe'), { recursive: true });
@@ -252,9 +257,109 @@ function startSupabaseRealtimeBridge() {
     });
   };
 
+  function flushSupaBatch(sess) {
+    if (!sess) return;
+    if (sess.txTimer) {
+      clearTimeout(sess.txTimer);
+      sess.txTimer = null;
+    }
+    if (!sess.txQueue.length) return;
+    const frames = sess.txQueue.splice(0, sess.txQueue.length);
+    sess.txQueueBytes = 0;
+    sess.lastFlushAt = Date.now();
+    const q = ++sess.txSeq;
+    sess.txCount += frames.length;
+    sendBroadcast(sess.topic, 's2c_b', {
+      s: sess.sid,
+      q,
+      f: frames.map((b) => b.toString('base64')),
+    });
+  }
+
+  function queueSupaFrame(sess, buf) {
+    if (!sess || !buf || !buf.length) return;
+    if (buf.length > BATCH_MAX_RAW_BYTES) {
+      flushSupaBatch(sess);
+      const totalChunks = Math.max(1, Math.ceil(buf.length / RAW_CHUNK_BYTES));
+      const q = ++sess.txSeq;
+      sess.txCount++;
+      sess.lastFlushAt = Date.now();
+      for (let i = 0; i < totalChunks; i++) {
+        const slice = buf.subarray(i * RAW_CHUNK_BYTES, Math.min((i + 1) * RAW_CHUNK_BYTES, buf.length));
+        sendBroadcast(sess.topic, 's2c', { s: sess.sid, q, i, n: totalChunks, d: slice.toString('base64') });
+      }
+      return;
+    }
+    if (sess.txQueue.length > 0 && (sess.txQueueBytes + buf.length > BATCH_MAX_RAW_BYTES || sess.txQueue.length >= BATCH_MAX_FRAMES)) {
+      flushSupaBatch(sess);
+    }
+    sess.txQueue.push(buf);
+    sess.txQueueBytes += buf.length;
+    if (!sess.txTimer) {
+      const elapsed = Date.now() - (sess.lastFlushAt || 0);
+      const delay = elapsed >= BATCH_INTERVAL_MS ? BATCH_MICRO_COALESCE_MS : Math.max(BATCH_MICRO_COALESCE_MS, BATCH_INTERVAL_MS - elapsed);
+      sess.txTimer = setTimeout(() => flushSupaBatch(sess), delay);
+    }
+  }
+
+  function deliverOrderedIncoming(sess, seq, frames) {
+    if (!sess || !Array.isArray(frames) || !frames.length) return;
+    const pushAll = (list) => {
+      for (const fullBuf of list) {
+        if (!fullBuf || !fullBuf.length) continue;
+        sess.rxCount++;
+        if (sess.ready) pushIncomingPacket(sess.connId, fullBuf);
+        else sess.earlyIncoming.push(fullBuf);
+      }
+    };
+    const q = Number(seq) || 0;
+    if (q <= 0) {
+      pushAll(frames);
+      return;
+    }
+    if (q < sess.rxNextSeq) return; // duplicado
+    if (q === sess.rxNextSeq) {
+      pushAll(frames);
+      sess.rxNextSeq++;
+      while (sess.rxPending.has(sess.rxNextSeq)) {
+        const nextList = sess.rxPending.get(sess.rxNextSeq);
+        sess.rxPending.delete(sess.rxNextSeq);
+        pushAll(nextList);
+        sess.rxNextSeq++;
+      }
+      if (!sess.rxPending.size && sess.rxStallTimer) {
+        clearTimeout(sess.rxStallTimer);
+        sess.rxStallTimer = null;
+      }
+      return;
+    }
+    sess.rxPending.set(q, frames);
+    if (!sess.rxStallTimer) {
+      sess.rxStallTimer = setTimeout(() => {
+        sess.rxStallTimer = null;
+        if (!sessionsBySid.has(sess.sid) || !sess.rxPending.size) return;
+        const keys = Array.from(sess.rxPending.keys()).sort((a, b) => a - b);
+        for (const k of keys) {
+          const list = sess.rxPending.get(k);
+          sess.rxPending.delete(k);
+          pushAll(list);
+          sess.rxNextSeq = Math.max(sess.rxNextSeq, k + 1);
+        }
+      }, 1500);
+    }
+  }
+
   function closeSupaSession(sid, notifyRemote = true) {
     const sess = sessionsBySid.get(sid);
     if (!sess) return;
+    if (sess.txTimer) {
+      clearTimeout(sess.txTimer);
+      sess.txTimer = null;
+    }
+    if (sess.rxStallTimer) {
+      clearTimeout(sess.rxStallTimer);
+      sess.rxStallTimer = null;
+    }
     sessionsBySid.delete(sid);
     if (notifyRemote) {
       sendBroadcast(sess.topic, 's2c_close', { s: sid });
@@ -266,6 +371,17 @@ function startSupabaseRealtimeBridge() {
       console.log(`[Bridge-Supabase] Jogador desconectado (sid=${sid}, connId=${sess.connId}, ativos=${clients.size})`);
     }
   }
+
+  // Limpeza automática de sessões fantasmas (abas fechadas sem c2s_close) para nunca saturar Supabase Realtime
+  setInterval(() => {
+    const now = Date.now();
+    for (const [sid, sess] of Array.from(sessionsBySid.entries())) {
+      if (now - (sess.lastRxAt || sess.createdAt || now) > SUPA_IDLE_TIMEOUT_MS) {
+        console.warn(`[Bridge-Supabase] Encerrando sessão inativa/fantasma (sid=${sid}, connId=${sess.connId}, sem pacotes há ${Math.round((now - (sess.lastRxAt || now)) / 1000)}s)`);
+        closeSupaSession(sid, false);
+      }
+    }
+  }, 5000);
 
   function connectSupa() {
     console.log(`[Bridge-Supabase] Conectando ao canal Supabase Realtime (${SUPABASE_URL})...`);
@@ -284,6 +400,10 @@ function startSupabaseRealtimeBridge() {
     ws.onmessage = (ev) => {
       let msg;
       try { msg = JSON.parse(String(ev.data)); } catch { return; }
+
+      if (msg.event === 'phx_error' || (msg.payload && msg.payload.status === 'error')) {
+        console.warn('[Bridge-Supabase] Aviso/Erro Realtime:', JSON.stringify({ event: msg.event, topic: msg.topic, payload: msg.payload }).slice(0, 300));
+      }
 
       if (msg.event === 'phx_reply' && msg.ref && pendingJoinCallbacks.has(msg.ref)) {
         const cb = pendingJoinCallbacks.get(msg.ref);
@@ -305,14 +425,23 @@ function startSupabaseRealtimeBridge() {
           // Cliente repetiu client_connect enquanto aguardava ACK -> reenvia ACK se já entrou no canal
           const existing = sessionsBySid.get(sid);
           if (existing && existing.ready) {
-            sendBroadcast(existing.topic, 's2c_ack', { s: sid, nodeId: NODE_ID });
+            existing.lastRxAt = Date.now();
+            sendBroadcast(existing.topic, 's2c_ack', { s: sid, nodeId: NODE_ID, batched: true });
           }
           return;
         }
         const topic = `realtime:spacebound-net-${sid}`;
         const connId = nextConnId++;
+        const now = Date.now();
 
-        const sess = { connId, sid, topic, txSeq: 0, rxBuffers: new Map(), ready: false, earlyIncoming: [], rxCount: 0, txCount: 0 };
+        const sess = {
+          connId, sid, topic,
+          createdAt: now, lastRxAt: now, lastFlushAt: 0,
+          txSeq: 0, txQueue: [], txQueueBytes: 0, txTimer: null,
+          rxNextSeq: 1, rxPending: new Map(), rxStallTimer: null,
+          rxBuffers: new Map(), ready: false, earlyIncoming: [],
+          rxCount: 0, txCount: 0,
+        };
         sessionsBySid.set(sid, sess);
 
         // Entra no canal dedicado da sessão, registra connId no UniverseServer ANTES de enviar s2c_ack
@@ -322,16 +451,11 @@ function startSupabaseRealtimeBridge() {
 
           clients.set(connId, {
             type: 'supabase',
-            sendFrame: (buf) => {
-              const totalChunks = Math.max(1, Math.ceil(buf.length / RAW_CHUNK_BYTES));
-              const q = ++sess.txSeq;
-              sess.txCount++;
-              for (let i = 0; i < totalChunks; i++) {
-                const slice = buf.subarray(i * RAW_CHUNK_BYTES, Math.min((i + 1) * RAW_CHUNK_BYTES, buf.length));
-                sendBroadcast(topic, 's2c', { s: sid, q, i, n: totalChunks, d: slice.toString('base64') });
-              }
+            sendFrame: (buf) => queueSupaFrame(sess, buf),
+            close: () => {
+              flushSupaBatch(sess);
+              closeSupaSession(sid, true);
             },
-            close: () => closeSupaSession(sid, true),
           });
 
           let ok = 0;
@@ -347,24 +471,29 @@ function startSupabaseRealtimeBridge() {
             pushIncomingPacket(sess.connId, sess.earlyIncoming.shift());
           }
           // Só envia s2c_ack DEPOIS de connId estar 100% pronto no UniverseServer!
-          sendBroadcast(topic, 's2c_ack', { s: sid, nodeId: NODE_ID });
+          sendBroadcast(topic, 's2c_ack', { s: sid, nodeId: NODE_ID, batched: true });
           console.log(`[Bridge-Supabase] Jogador online conectado via Vercel/Supabase (sid=${sid}, connId=${connId}, ativos=${clients.size})`);
         });
+        return;
+      }
+
+      if (evName === 'c2s_b' && data.s && Array.isArray(data.f)) {
+        const sess = sessionsBySid.get(String(data.s));
+        if (!sess) return;
+        sess.lastRxAt = Date.now();
+        const frames = data.f.map((b64) => Buffer.from(b64 || '', 'base64'));
+        deliverOrderedIncoming(sess, data.q, frames);
         return;
       }
 
       if (evName === 'c2s' && data.s) {
         const sess = sessionsBySid.get(String(data.s));
         if (!sess) return;
+        sess.lastRxAt = Date.now();
         const { q, i, n, d } = data;
         const chunk = Buffer.from(d || '', 'base64');
-        const deliver = (fullBuf) => {
-          sess.rxCount++;
-          if (sess.ready) pushIncomingPacket(sess.connId, fullBuf);
-          else sess.earlyIncoming.push(fullBuf);
-        };
         if (n <= 1) {
-          deliver(chunk);
+          deliverOrderedIncoming(sess, q, [chunk]);
           return;
         }
         let entry = sess.rxBuffers.get(q);
@@ -378,7 +507,7 @@ function startSupabaseRealtimeBridge() {
         }
         if (entry.count === entry.total) {
           sess.rxBuffers.delete(q);
-          deliver(Buffer.concat(entry.parts));
+          deliverOrderedIncoming(sess, q, [Buffer.concat(entry.parts)]);
         }
         return;
       }

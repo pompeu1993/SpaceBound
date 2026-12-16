@@ -41018,14 +41018,44 @@ RoomWalk = {}
 
 function RoomWalk.init(state, leftRange, rightRange)
   local pos = mcontroller.position()
-  state.homeX = pos[1]
-  state.homeY = pos[2]
-  state.minX = pos[1] - (leftRange or 4.5)
-  state.maxX = pos[1] + (rightRange or 4.5)
+  if storage and storage.sbHomeX and storage.sbMinX and storage.sbMaxX then
+    state.homeX = storage.sbHomeX
+    state.homeY = storage.sbHomeY or pos[2]
+    state.minX = storage.sbMinX
+    state.maxX = storage.sbMaxX
+  else
+    state.homeX = pos[1]
+    state.homeY = pos[2]
+    state.minX = pos[1] - (leftRange or 4.5)
+    state.maxX = pos[1] + (rightRange or 4.5)
+  end
   state.walkMode = "idle"
   state.walkTimer = 2.0 + math.random() * 3.0
-  state.targetX = pos[1]
+  state.targetX = state.homeX
   state.talkPause = 0
+
+  if message and message.setHandler then
+    message.setHandler("spacebound_relocate", function(_, _, newPos, lRange, rRange)
+      if type(newPos) == "table" and newPos[1] and newPos[2] then
+        mcontroller.setPosition(newPos)
+        state.homeX = newPos[1]
+        state.homeY = newPos[2]
+        state.minX = newPos[1] - (lRange or leftRange or 1.2)
+        state.maxX = newPos[1] + (rRange or rightRange or 1.2)
+        state.targetX = newPos[1]
+        state.walkMode = "idle"
+        state.walkTimer = 2.5
+        if storage then
+          storage.sbHomeX = state.homeX
+          storage.sbHomeY = state.homeY
+          storage.sbMinX = state.minX
+          storage.sbMaxX = state.maxX
+        end
+        return true
+      end
+      return false
+    end)
+  end
 end
 
 function RoomWalk.pauseForTalk(state, seconds)
@@ -43503,6 +43533,44 @@ local function spawnSpawnPlanetEntities(pos)
   end
 end
 
+local function relocateSpecialNpcs(pos)
+  if world.getProperty("spacebound_layout_v5") then
+    return
+  end
+  -- Usa a posição real da Máquina VR como referência central (x ≈ 408) para nunca sobrepor hologramas
+  local vrX = pos[1] - 14.0
+  local vrY = pos[2]
+  local vrObjs = world.objectQuery(pos, 60, { name = "vrsimulator" }) or {}
+  if #vrObjs > 0 then
+    local vp = world.entityPosition(vrObjs[1])
+    if vp then
+      vrX = vp[1]
+      vrY = vp[2]
+    end
+  end
+
+  local stations = {
+    shipinsurer = { x = vrX - 20.0, l = 1.4, r = 1.4 }, -- Ala esquerda (cafeteria iluminada)
+    shipdealer  = { x = vrX -  6.5, l = 0.8, r = 0.8 }, -- Salão principal à esquerda da Máquina VR (sem sobrepor!)
+    travelagent = { x = vrX + 21.5, l = 0.9, r = 0.9 }, -- Logo à direita do 2-Stop Teleshop
+    questmaster = { x = vrX + 31.0, l = 1.0, r = 1.0 }, -- Praça aberta bem separado do Agente Estelar
+  }
+  local found = {}
+  local npcs = world.npcQuery(pos, 85) or {}
+  for _, eid in ipairs(npcs) do
+    local ntype = world.npcType(eid)
+    local st = ntype and stations[ntype] or nil
+    if st and not found[ntype] then
+      found[ntype] = eid
+      world.sendEntityMessage(eid, "spacebound_relocate", { st.x, vrY + 2.0 }, st.l, st.r)
+    end
+  end
+  if found.shipdealer and found.shipinsurer and found.travelagent and found.questmaster then
+    world.setProperty("spacebound_layout_v5", true)
+    sb.logInfo("[SpaceBound] NPCs especiais reposicionados sem sobreposicao em SpawnPlanet (layout v5, vrX=%.1f)!", vrX)
+  end
+end
+
 function module.update(dt)
   -- A. Instância do Simulador VR na Nave da Classe (guiado por chat + setas holográficas)
   if world.getProperty("spacebound_vrtutorial") then
@@ -43518,7 +43586,8 @@ function module.update(dt)
      and world.getProperty("spacebound_vrsimulator_spawned")
      and world.getProperty("spacebound_shipinsurer_spawned")
      and world.getProperty("spacebound_travelagent_spawned")
-     and world.getProperty("spacebound_questmaster_spawned") then
+     and world.getProperty("spacebound_questmaster_spawned")
+     and world.getProperty("spacebound_layout_v5") then
     return
   end
 
@@ -43528,6 +43597,7 @@ function module.update(dt)
       outpostPromise = nil
       if pos then
         spawnSpawnPlanetEntities(pos)
+        relocateSpecialNpcs(pos)
       end
     end
     return

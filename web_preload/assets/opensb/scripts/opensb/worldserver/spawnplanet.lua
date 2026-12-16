@@ -100,6 +100,44 @@ local function spawnSpawnPlanetEntities(pos)
   end
 end
 
+local function relocateSpecialNpcs(pos)
+  if world.getProperty("spacebound_layout_v6") then
+    return
+  end
+  -- Usa a posição real da Máquina VR como referência central (x ≈ 408) para nunca sobrepor hologramas
+  local vrX = pos[1] - 14.0
+  local vrY = pos[2]
+  local vrObjs = world.objectQuery(pos, 60, { name = "vrsimulator" }) or {}
+  if #vrObjs > 0 then
+    local vp = world.entityPosition(vrObjs[1])
+    if vp then
+      vrX = vp[1]
+      vrY = vp[2]
+    end
+  end
+
+  local stations = {
+    shipinsurer = { x = vrX - 19.5, l = 1.2, r = 1.2 }, -- Ala esquerda bem visível
+    shipdealer  = { x = vrX -  6.5, l = 0.8, r = 0.8 }, -- Salão principal à esquerda da Máquina VR (sem sobrepor!)
+    travelagent = { x = vrX + 24.5, l = 0.9, r = 0.9 }, -- À direita do 2-Stop Teleshop (sem sobrepor o letreiro)
+    questmaster = { x = vrX + 33.5, l = 1.0, r = 1.0 }, -- Praça aberta bem separado do Agente Estelar
+  }
+  local found = {}
+  local npcs = world.npcQuery(pos, 85) or {}
+  for _, eid in ipairs(npcs) do
+    local ntype = world.npcType(eid)
+    local st = ntype and stations[ntype] or nil
+    if st and not found[ntype] then
+      found[ntype] = eid
+      world.sendEntityMessage(eid, "spacebound_relocate", { st.x, vrY + 2.0 }, st.l, st.r)
+    end
+  end
+  if found.shipdealer and found.shipinsurer and found.travelagent and found.questmaster then
+    world.setProperty("spacebound_layout_v6", true)
+    sb.logInfo("[SpaceBound] NPCs especiais reposicionados sem sobreposicao em SpawnPlanet (layout v6, vrX=%s)!", tostring(math.floor(vrX)))
+  end
+end
+
 function module.update(dt)
   -- A. Instância do Simulador VR na Nave da Classe (guiado por chat + setas holográficas)
   if world.getProperty("spacebound_vrtutorial") then
@@ -115,7 +153,8 @@ function module.update(dt)
      and world.getProperty("spacebound_vrsimulator_spawned")
      and world.getProperty("spacebound_shipinsurer_spawned")
      and world.getProperty("spacebound_travelagent_spawned")
-     and world.getProperty("spacebound_questmaster_spawned") then
+     and world.getProperty("spacebound_questmaster_spawned")
+     and world.getProperty("spacebound_layout_v6") then
     return
   end
 
@@ -125,6 +164,7 @@ function module.update(dt)
       outpostPromise = nil
       if pos then
         spawnSpawnPlanetEntities(pos)
+        relocateSpecialNpcs(pos)
       end
     end
     return

@@ -3,14 +3,44 @@ RoomWalk = {}
 
 function RoomWalk.init(state, leftRange, rightRange)
   local pos = mcontroller.position()
-  state.homeX = pos[1]
-  state.homeY = pos[2]
-  state.minX = pos[1] - (leftRange or 4.5)
-  state.maxX = pos[1] + (rightRange or 4.5)
+  if storage and storage.sbHomeX and storage.sbMinX and storage.sbMaxX then
+    state.homeX = storage.sbHomeX
+    state.homeY = storage.sbHomeY or pos[2]
+    state.minX = storage.sbMinX
+    state.maxX = storage.sbMaxX
+  else
+    state.homeX = pos[1]
+    state.homeY = pos[2]
+    state.minX = pos[1] - (leftRange or 4.5)
+    state.maxX = pos[1] + (rightRange or 4.5)
+  end
   state.walkMode = "idle"
   state.walkTimer = 2.0 + math.random() * 3.0
-  state.targetX = pos[1]
+  state.targetX = state.homeX
   state.talkPause = 0
+
+  if message and message.setHandler then
+    message.setHandler("spacebound_relocate", function(_, _, newPos, lRange, rRange)
+      if type(newPos) == "table" and newPos[1] and newPos[2] then
+        mcontroller.setPosition(newPos)
+        state.homeX = newPos[1]
+        state.homeY = newPos[2]
+        state.minX = newPos[1] - (lRange or leftRange or 1.2)
+        state.maxX = newPos[1] + (rRange or rightRange or 1.2)
+        state.targetX = newPos[1]
+        state.walkMode = "idle"
+        state.walkTimer = 2.5
+        if storage then
+          storage.sbHomeX = state.homeX
+          storage.sbHomeY = state.homeY
+          storage.sbMinX = state.minX
+          storage.sbMaxX = state.maxX
+        end
+        return true
+      end
+      return false
+    end)
+  end
 end
 
 function RoomWalk.pauseForTalk(state, seconds)

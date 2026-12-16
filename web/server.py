@@ -655,7 +655,7 @@ class StarboundWebHandler(http.server.SimpleHTTPRequestHandler):
             game_ws_url = get_env("GAME_WS_URL", "")
             cfg = {
                 "gameName": "SpaceBound",
-                "buildVersion": "v19",
+                "buildVersion": "v21",
                 "supabaseUrl": supa_url,
                 "supabasePublishableKey": supa_pub,
                 "supabaseAnonKey": supa_pub,

@@ -305,9 +305,9 @@
       display: none;
     }
   </style>
-  <link rel="stylesheet" href="mobile.css?v=v20" />
-  <link rel="stylesheet" href="battle.css?v=v20" />
-  <link rel="stylesheet" href="admin_panel.css?v=v20" />
+  <link rel="stylesheet" href="mobile.css?v=v23" />
+  <link rel="stylesheet" href="battle.css?v=v23" />
+  <link rel="stylesheet" href="admin_panel.css?v=v23" />
 </head>
 
 <body class="mobile-header-hidden">
@@ -326,7 +326,7 @@
   </header>
 
   <main>
-    <canvas id="canvas" width="1280" height="720" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+    <canvas id="canvas" width="1280" height="720" oncontextmenu="event.preventDefault()" tabindex="0"></canvas>
     <div id="mobile-toast" aria-live="polite"></div>
 
     <!-- Aviso suave de orientação retrato (não bloqueante) -->
@@ -449,12 +449,12 @@
     <div id="console-drawer"></div>
   </main>
 
-  <script src="title_bg.js?v=v21"></script>
-  <script src="asset_cache.js?v=v21"></script>
-  <script src="supabase_auth.js?v=v21"></script>
-  <script src="supabase_realtime.js?v=v21"></script>
+  <script src="title_bg.js?v=v23"></script>
+  <script src="asset_cache.js?v=v23"></script>
+  <script src="supabase_auth.js?v=v23"></script>
+  <script src="supabase_realtime.js?v=v23"></script>
   <script>
-    const BUILD_VERSION = 'v19';
+    const BUILD_VERSION = 'v21';
     const URL_PARAMS = new URLSearchParams(window.location.search);
     const IS_TEST_MODE = URL_PARAMS.get('autorun') === '1' || URL_PARAMS.get('test') === '1';
     const IS_DEBUG_LOGS = IS_TEST_MODE || URL_PARAMS.get('debug') === '1';
@@ -561,19 +561,37 @@
     const pakFileInput = document.getElementById('pak-file-input');
     const canvas = document.getElementById('canvas');
 
+    function focusGameCanvas() {
+      try {
+        const ae = document.activeElement;
+        if (ae && ae !== canvas && (ae.tagName === 'BUTTON' || ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) {
+          ae.blur();
+        }
+        canvas.focus({ preventScroll: true });
+      } catch {
+        try { canvas.focus(); } catch {}
+      }
+    }
+    window.__focusGameCanvas__ = focusGameCanvas;
+
+    canvas.addEventListener('pointerdown', () => {
+      if (overlayHidden) focusGameCanvas();
+    }, true);
+
     let overlayHidden = false;
     function revealGameCanvas() {
       if (overlayHidden) return;
       overlayHidden = true;
       setLoaderProgress(100, 'SpaceBound pronto!');
       launcherOverlay.classList.add('fade-out');
+      focusGameCanvas();
       setTimeout(() => {
         launcherOverlay.style.display = 'none';
         if (window.__SPACEBOUND_TITLE_BG__) window.__SPACEBOUND_TITLE_BG__.stop();
         if (window.__SPACEBOUND_AUTH__) window.__SPACEBOUND_AUTH__.refreshAccountBar();
+        focusGameCanvas();
       }, 480);
       if (window.__SPACEBOUND_AUTH__) window.__SPACEBOUND_AUTH__.refreshAccountBar();
-      canvas.focus();
     }
 
     function setLoaderProgress(pct, label) {
@@ -1186,12 +1204,24 @@
         return;
       }
 
+      async function fetchJsonWithRetry(url, tries = 3) {
+        for (let i = 0; i < tries; i++) {
+          try {
+            const r = await fetch(url, { credentials: 'same-origin' });
+            if (r.ok) return await r.json();
+          } catch {}
+          if (i < tries - 1) await new Promise((r) => setTimeout(r, 350 * (i + 1)));
+        }
+        return {};
+      }
+
       const [cfgRes, pakRes] = await Promise.all([
-        fetch('/api/config?t=' + Date.now(), { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
-        fetch('/api/pak-info?t=' + Date.now(), { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+        fetchJsonWithRetry('/api/config?t=' + Date.now(), 3),
+        fetchJsonWithRetry('/api/pak-info?t=' + Date.now(), 2),
       ]);
 
       runtimeConfig = cfgRes || {};
+      if (window.crossOriginIsolated) warmEngineCache();
 
       if (window.__SPACEBOUND_SUPABASE__ && runtimeConfig.supabaseUrl && (runtimeConfig.supabasePublishableKey || runtimeConfig.supabaseAnonKey)) {
         window.__SPACEBOUND_SUPABASE__.configure({
@@ -1302,13 +1332,12 @@
       }
     }
 
-    if (window.crossOriginIsolated) warmEngineCache();
     runParallelPreflight();
   </script>
-  <script src="cyberpunk_music.js?v=v21"></script>
-  <script src="mobile.js?v=v21"></script>
-  <script src="battle.js?v=v21"></script>
-  <script src="admin_panel.js?v=v21"></script>
+  <script src="cyberpunk_music.js?v=v23"></script>
+  <script src="mobile.js?v=v23"></script>
+  <script src="battle.js?v=v23"></script>
+  <script src="admin_panel.js?v=v23"></script>
 </body>
 
 </html>

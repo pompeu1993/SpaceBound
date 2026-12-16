@@ -879,6 +879,7 @@
   $('sb-attack-close').addEventListener('click', () => {
     st.panelOpen = false;
     $('sb-attack-modal').classList.remove('visible');
+    if (window.__focusGameCanvas__) window.__focusGameCanvas__();
   });
   $('sb-btn-destroyed-info').addEventListener('click', () => {
     if (st.telemetry && !String(st.telemetry.worldId || '').startsWith('InstanceWorld:spawnplanet')) {
@@ -902,6 +903,7 @@
   });
   $('sb-arrest-close').addEventListener('click', () => {
     $('sb-arrest-modal').classList.remove('visible');
+    if (window.__focusGameCanvas__) window.__focusGameCanvas__();
   });
   $('sb-btn-return-spawn').addEventListener('click', () => {
     callWasm('starbound_warp_spawnplanet');
@@ -939,6 +941,7 @@
       window.__STARBOUND_TEST_STATE__.inBattleArena = false;
       window.__STARBOUND_TEST_STATE__.inPoliceSpaceDefense = false;
     }
+    if (window.__focusGameCanvas__) window.__focusGameCanvas__();
   });
 
   // =========================================================================

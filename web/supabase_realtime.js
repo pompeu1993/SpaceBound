@@ -12,6 +12,10 @@
   'use strict';
 
   const RAW_CHUNK_BYTES = 120 * 1024; // 120 KB raw (~160 KB base64), abaixo do limite de 250 KB do Supabase Realtime
+  const BATCH_MAX_RAW_BYTES = 72 * 1024;
+  const BATCH_INTERVAL_MS = 33; // Máx ~30 broadcasts/s (fica bem abaixo do limite de 100 msg/s do Supabase Realtime)
+  const BATCH_MICRO_COALESCE_MS = 4; // 4ms de micro-agrupamento quando ocioso (latência instantânea ao apertar E)
+  const BATCH_MAX_FRAMES = 96;
 
   function bytesToBase64(bytes) {
     let bin = '';
@@ -104,6 +108,32 @@
             for (const fn of ch.onJoinListeners) {
               try { fn(); } catch {}
             }
+          } else if (msg.payload && msg.payload.status === 'error') {
+            const reason = String(msg.payload.response?.reason || '');
+            if (reason.includes('unmatched topic')) {
+              ch.joined = false;
+              if (!ch.rejoinTimer) {
+                ch.rejoinTimer = setTimeout(() => {
+                  ch.rejoinTimer = null;
+                  if (this.connected && this.channels.has(ch.topic) && !ch.joined) {
+                    this._sendJoin(ch);
+                  }
+                }, 3000);
+              }
+            }
+          }
+          return;
+        }
+
+        if (msg.event === 'phx_close' || msg.event === 'phx_error') {
+          ch.joined = false;
+          if (!ch.rejoinTimer && this.connected && this.channels.has(ch.topic)) {
+            ch.rejoinTimer = setTimeout(() => {
+              ch.rejoinTimer = null;
+              if (this.connected && this.channels.has(ch.topic) && !ch.joined) {
+                this._sendJoin(ch);
+              }
+            }, 3500);
           }
           return;
         }
@@ -312,6 +342,74 @@
     const lobby = client.channel('spacebound-net-lobby');
     const dataCh = client.channel(`spacebound-net-${sid}`);
 
+    let txSeq = 0;
+    let txQueue = [];
+    let txQueueBytes = 0;
+    let txTimer = null;
+    let lastFlushAt = 0;
+    let rxNextSeq = 1;
+    const rxPending = new Map();
+    let rxStallTimer = null;
+    const rxBuffers = new Map(); // seq -> { parts, count, total }
+
+    function flushBatch() {
+      if (txTimer) {
+        clearTimeout(txTimer);
+        txTimer = null;
+      }
+      if (!txQueue.length || fakeWs.readyState !== WebSocket.OPEN) return;
+      const frames = txQueue.splice(0, txQueue.length);
+      txQueueBytes = 0;
+      lastFlushAt = Date.now();
+      const q = ++txSeq;
+      dataCh.send('c2s_b', { s: sid, q, f: frames.map(bytesToBase64) });
+    }
+
+    function deliverOrdered(seq, frames) {
+      if (!frames || !frames.length || fakeWs.readyState === WebSocket.CLOSED) return;
+      const emitAll = (list) => {
+        if (typeof fakeWs.onmessage !== 'function') return;
+        for (const u8 of list) {
+          if (u8 && u8.byteLength) fakeWs.onmessage({ data: u8.buffer });
+        }
+      };
+      const q = Number(seq) || 0;
+      if (q <= 0) {
+        emitAll(frames);
+        return;
+      }
+      if (q < rxNextSeq) return;
+      if (q === rxNextSeq) {
+        emitAll(frames);
+        rxNextSeq++;
+        while (rxPending.has(rxNextSeq)) {
+          const nextList = rxPending.get(rxNextSeq);
+          rxPending.delete(rxNextSeq);
+          emitAll(nextList);
+          rxNextSeq++;
+        }
+        if (!rxPending.size && rxStallTimer) {
+          clearTimeout(rxStallTimer);
+          rxStallTimer = null;
+        }
+        return;
+      }
+      rxPending.set(q, frames);
+      if (!rxStallTimer) {
+        rxStallTimer = setTimeout(() => {
+          rxStallTimer = null;
+          if (fakeWs.readyState === WebSocket.CLOSED || !rxPending.size) return;
+          const keys = Array.from(rxPending.keys()).sort((a, b) => a - b);
+          for (const k of keys) {
+            const list = rxPending.get(k);
+            rxPending.delete(k);
+            emitAll(list);
+            rxNextSeq = Math.max(rxNextSeq, k + 1);
+          }
+        }, 1500);
+      }
+    }
+
     const fakeWs = {
       readyState: WebSocket.CONNECTING,
       binaryType: 'arraybuffer',
@@ -322,17 +420,39 @@
       send(data) {
         if (fakeWs.readyState !== WebSocket.OPEN) return;
         const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
-        const totalChunks = Math.max(1, Math.ceil(bytes.length / RAW_CHUNK_BYTES));
-        const q = ++txSeq;
-        for (let i = 0; i < totalChunks; i++) {
-          const slice = bytes.subarray(i * RAW_CHUNK_BYTES, Math.min((i + 1) * RAW_CHUNK_BYTES, bytes.length));
-          dataCh.send('c2s', { s: sid, q, i, n: totalChunks, d: bytesToBase64(slice) });
+        if (!bytes.length) return;
+        if (bytes.length > BATCH_MAX_RAW_BYTES) {
+          flushBatch();
+          const totalChunks = Math.max(1, Math.ceil(bytes.length / RAW_CHUNK_BYTES));
+          const q = ++txSeq;
+          lastFlushAt = Date.now();
+          for (let i = 0; i < totalChunks; i++) {
+            const slice = bytes.subarray(i * RAW_CHUNK_BYTES, Math.min((i + 1) * RAW_CHUNK_BYTES, bytes.length));
+            dataCh.send('c2s', { s: sid, q, i, n: totalChunks, d: bytesToBase64(slice) });
+          }
+          return;
+        }
+        if (txQueue.length > 0 && (txQueueBytes + bytes.length > BATCH_MAX_RAW_BYTES || txQueue.length >= BATCH_MAX_FRAMES)) {
+          flushBatch();
+        }
+        txQueue.push(bytes);
+        txQueueBytes += bytes.length;
+        if (!txTimer) {
+          const elapsed = Date.now() - lastFlushAt;
+          const delay = elapsed >= BATCH_INTERVAL_MS ? BATCH_MICRO_COALESCE_MS : Math.max(BATCH_MICRO_COALESCE_MS, BATCH_INTERVAL_MS - elapsed);
+          txTimer = setTimeout(flushBatch, delay);
         }
       },
       close() {
         if (fakeWs.readyState === WebSocket.CLOSED) return;
+        try { flushBatch(); } catch {}
         fakeWs.readyState = WebSocket.CLOSED;
         clearTimeout(connectTimeout);
+        clearTimeout(retryConnectTimer);
+        if (txTimer) { clearTimeout(txTimer); txTimer = null; }
+        if (rxStallTimer) { clearTimeout(rxStallTimer); rxStallTimer = null; }
+        window.removeEventListener('pagehide', onPageHide);
+        window.removeEventListener('beforeunload', onPageHide);
         try {
           dataCh.send('c2s_close', { s: sid });
         } catch {}
@@ -342,13 +462,25 @@
       },
     };
 
-    let txSeq = 0;
-    const rxBuffers = new Map(); // seq -> { parts, count, total }
+    const onPageHide = () => {
+      try {
+        if (fakeWs.readyState !== WebSocket.CLOSED) {
+          dataCh.send('c2s_close', { s: sid });
+        }
+      } catch {}
+    };
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('beforeunload', onPageHide);
 
     const handleClose = (reason) => {
       if (fakeWs.readyState === WebSocket.CLOSED) return;
       fakeWs.readyState = WebSocket.CLOSED;
       clearTimeout(connectTimeout);
+      clearTimeout(retryConnectTimer);
+      if (txTimer) { clearTimeout(txTimer); txTimer = null; }
+      if (rxStallTimer) { clearTimeout(rxStallTimer); rxStallTimer = null; }
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('beforeunload', onPageHide);
       try { dataCh.unsubscribe(); } catch {}
       if (typeof fakeWs.onclose === 'function') fakeWs.onclose({ code: 1000, reason });
     };
@@ -366,6 +498,13 @@
       markOpen();
     });
 
+    dataCh.onBroadcast('s2c_b', (msg) => {
+      if (!msg || msg.s !== sid || fakeWs.readyState === WebSocket.CLOSED || !Array.isArray(msg.f)) return;
+      if (fakeWs.readyState === WebSocket.CONNECTING) markOpen();
+      const frames = msg.f.map((b64) => base64ToBytes(b64 || ''));
+      deliverOrdered(msg.q, frames);
+    });
+
     dataCh.onBroadcast('s2c', (msg) => {
       if (!msg || msg.s !== sid || fakeWs.readyState === WebSocket.CLOSED) return;
       // Se o primeiro pacote s2c chegar junto ou antes do s2c_ack, promove a sessão para OPEN sem descartá-lo
@@ -373,7 +512,7 @@
       const { q, i, n, d } = msg;
       const chunkBytes = base64ToBytes(d || '');
       if (n <= 1) {
-        if (typeof fakeWs.onmessage === 'function') fakeWs.onmessage({ data: chunkBytes.buffer });
+        deliverOrdered(q, [chunkBytes]);
         return;
       }
       let entry = rxBuffers.get(q);
@@ -395,7 +534,7 @@
           merged.set(p, off);
           off += p.length;
         }
-        if (typeof fakeWs.onmessage === 'function') fakeWs.onmessage({ data: merged.buffer });
+        deliverOrdered(q, [merged]);
       }
     });
 
@@ -442,6 +581,7 @@
     let activeBattle = null; // { id, role, mode, attackerUuid, defenderUuid, opponentName, ready, state, createdAt, lastCd, ships, bolts, timeLeft, nextBoltId, loopTimer }
     let battleCh = null;
     let lastPresenceTrackAt = 0;
+    let lastTrackedSig = '';
 
     const galaxyCh = client.channel('spacebound-galaxy', { self: false });
 
@@ -791,8 +931,12 @@
             battleId: activeBattle ? activeBattle.id : null,
           };
           const now = Date.now();
-          if (now - lastPresenceTrackAt > 1200) {
+          const teleSig = JSON.stringify(myTelemetry);
+          const changed = teleSig !== lastTrackedSig;
+          // Respeita rate limit do Supabase Presence: só envia se mudou (>=3s) ou heartbeat a cada 25s
+          if ((changed && now - lastPresenceTrackAt > 3000) || (now - lastPresenceTrackAt > 25000)) {
             lastPresenceTrackAt = now;
+            lastTrackedSig = teleSig;
             galaxyCh.track(myTelemetry);
           }
           recomputeTargets();
