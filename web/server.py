@@ -37,7 +37,6 @@ WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 BRIDGE_HOST = "127.0.0.1"
 BRIDGE_PORT = 21026
 STATUS_PORT = 21027
-BATTLE_PORT = 21028
 
 
 def load_dotenv_file():
@@ -618,10 +617,6 @@ class StarboundWebHandler(http.server.SimpleHTTPRequestHandler):
             self._handle_websocket_proxy(BRIDGE_PORT, 0x2)
             return
 
-        if parsed_path == "/ws-battle":
-            self._handle_websocket_proxy(BATTLE_PORT, 0x1)
-            return
-
         if parsed_path == "/api/auth/me":
             cks = self._parse_req_cookies()
             tok = cks.get("sb_access_token", "")
@@ -655,7 +650,7 @@ class StarboundWebHandler(http.server.SimpleHTTPRequestHandler):
             game_ws_url = get_env("GAME_WS_URL", "")
             cfg = {
                 "gameName": "SpaceBound",
-                "buildVersion": "v21",
+                "buildVersion": "v22",
                 "supabaseUrl": supa_url,
                 "supabasePublishableKey": supa_pub,
                 "supabaseAnonKey": supa_pub,

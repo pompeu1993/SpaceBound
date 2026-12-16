@@ -339,9 +339,9 @@
       display: none;
     }
   </style>
-  <link rel="stylesheet" href="mobile.css?v=v24" />
-  <link rel="stylesheet" href="battle.css?v=v24" />
-  <link rel="stylesheet" href="admin_panel.css?v=v24" />
+  <link rel="stylesheet" href="mobile.css?v=v25" />
+  <link rel="stylesheet" href="police_hud.css?v=v25" />
+  <link rel="stylesheet" href="admin_panel.css?v=v25" />
 </head>
 
 <body class="mobile-header-hidden">
@@ -484,12 +484,12 @@
     <div id="console-drawer"></div>
   </main>
 
-  <script src="title_bg.js?v=v24"></script>
-  <script src="asset_cache.js?v=v24"></script>
-  <script src="supabase_auth.js?v=v24"></script>
-  <script src="supabase_realtime.js?v=v24"></script>
+  <script src="title_bg.js?v=v25"></script>
+  <script src="asset_cache.js?v=v25"></script>
+  <script src="supabase_auth.js?v=v25"></script>
+  <script src="supabase_realtime.js?v=v25"></script>
   <script>
-    const BUILD_VERSION = 'v21';
+    const BUILD_VERSION = 'v22';
     const URL_PARAMS = new URLSearchParams(window.location.search);
     const IS_TEST_MODE = URL_PARAMS.get('autorun') === '1' || URL_PARAMS.get('test') === '1';
     const IS_DEBUG_LOGS = IS_TEST_MODE || URL_PARAMS.get('debug') === '1';
@@ -651,7 +651,39 @@
     let logQueue = [];
     let logTimer = null;
     const consoleLines = [];
+    const logBusEntries = [];
+    const logBusListeners = new Set();
     let consoleDirty = false;
+    window.__SPACEBOUND_LOG_BUS__ = {
+      getEntries: () => logBusEntries,
+      clear() { logBusEntries.length = 0; consoleLines.length = 0; consoleDirty = true; },
+      subscribe(fn) { logBusListeners.add(fn); return () => logBusListeners.delete(fn); },
+      push(text, forcedLevel) {
+        const str = String(text);
+        const low = str.toLowerCase();
+        const level = forcedLevel || (
+          str.includes('[Error]') || str.includes('[ERR]') || str.includes('[WINDOW_ERROR]') ||
+          str.includes('[UNHANDLED_REJECTION]') || str.includes('[CONSOLE_ERROR]') ||
+          str.includes('Exception') || str.includes('Aborted(') || str.includes('LuaException')
+            ? 'error'
+            : (str.includes('[Warn]') || str.includes('[AVISO]') ? 'warn' : 'info')
+        );
+        const entry = { ts: new Date().toLocaleTimeString('pt-BR'), level, text: str };
+        logBusEntries.push(entry);
+        if (logBusEntries.length > 600) logBusEntries.shift();
+        for (const fn of logBusListeners) {
+          try { fn(entry); } catch {}
+        }
+      },
+    };
+    const _origConsoleError = console.error.bind(console);
+    console.error = function (...args) {
+      try {
+        const msg = args.map((a) => (typeof a === 'string' ? a : (a && a.stack ? a.stack : String(a)))).join(' ');
+        window.__SPACEBOUND_LOG_BUS__.push(`[CONSOLE_ERROR] ${msg}`, 'error');
+      } catch {}
+      return _origConsoleError(...args);
+    };
     function renderConsoleDrawerIfVisible() {
       if (consoleDrawer.style.display === 'block' && consoleDirty) {
         consoleDrawer.textContent = consoleLines.join('');
@@ -681,6 +713,7 @@
       consoleLines.push(line);
       if (consoleLines.length > 400) consoleLines.shift();
       consoleDirty = true;
+      if (window.__SPACEBOUND_LOG_BUS__) window.__SPACEBOUND_LOG_BUS__.push(str);
       if (consoleDrawer.style.display === 'block') renderConsoleDrawerIfVisible();
       if (IS_DEBUG_LOGS) console.log(str);
 
@@ -1370,10 +1403,10 @@
 
     runParallelPreflight();
   </script>
-  <script src="cyberpunk_music.js?v=v24"></script>
-  <script src="mobile.js?v=v24"></script>
-  <script src="battle.js?v=v24"></script>
-  <script src="admin_panel.js?v=v24"></script>
+  <script src="cyberpunk_music.js?v=v25"></script>
+  <script src="mobile.js?v=v25"></script>
+  <script src="police_hud.js?v=v25"></script>
+  <script src="admin_panel.js?v=v25"></script>
 </body>
 
 </html>

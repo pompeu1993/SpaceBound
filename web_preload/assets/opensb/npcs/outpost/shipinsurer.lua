@@ -22,7 +22,7 @@ function update(dt)
       if not self.lastGreeted[target] or (now - self.lastGreeted[target]) > 60 then
         self.lastGreeted[target] = now
         self.greetTimer = 12.0
-        npc.say("Perdeu ou teve sua nave apreendida? Fale comigo [E] para o Seguro de Naves!")
+        npc.say("Teve sua nave apreendida pela Federação? Fale comigo [E] para liberá-la!")
       end
     end
   end

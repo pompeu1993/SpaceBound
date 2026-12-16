@@ -1,0 +1,5 @@
+[
+  { "op" : "replace", "path" : "/shortdescription", "value" : "Drone Caçador HK" },
+  { "op" : "replace", "path" : "/description", "value" : "Drone caçador autônomo de blindagem escura da Federação Galáctica." },
+  { "op" : "replace", "path" : "/baseParameters/nametagColor", "value" : [225, 42, 64] }
+]

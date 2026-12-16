@@ -1,0 +1,4 @@
+[
+  { "op" : "replace", "path" : "/shortdescription", "value" : "Drone Pesado Exterminador" },
+  { "op" : "replace", "path" : "/description", "value" : "Unidade aérea pesada de extermínio da Federação Galáctica com canhões duplos." }
+]

@@ -31,15 +31,15 @@ function hasPilotLicense()
   return player.getProperty("spacebound_pilotLicense") == true
 end
 
-function isShipDestroyed()
-  return player.getProperty("spacebound_shipDestroyed") == true
-      or player.getProperty("spacebound_shipSeized") == true
+function isShipUnavailable()
+  return player.getProperty("spacebound_shipSeized") == true
+      or player.getProperty("spacebound_shipDestroyed") == true
 end
 
 function hasShipOwned(ship)
   if not ship then return false end
   if self.justPurchased then return true end
-  if isShipDestroyed() then return false end
+  if isShipUnavailable() then return false end
   local upgrades = player.shipUpgrades() or {}
   local lvl = upgrades.shipLevel or 0
   return lvl >= (ship.shipLevel or 3)
@@ -47,7 +47,7 @@ end
 
 function hasAnyShip()
   if self.justPurchased then return true end
-  if isShipDestroyed() then return false end
+  if isShipUnavailable() then return false end
   local upgrades = player.shipUpgrades() or {}
   return (upgrades.shipLevel or 0) >= 1
 end
@@ -58,7 +58,7 @@ function refreshUi()
 
   local pixels = player.currency("money") or 0
   local licensed = hasPilotLicense()
-  local destroyed = isShipDestroyed()
+  local seized = isShipUnavailable()
   local owned = hasShipOwned(ship)
   local canBeam = hasAnyShip()
   local price = ship.price or 1000
@@ -76,9 +76,9 @@ function refreshUi()
   widget.setText("lblShipDesc", ship.description or "")
   widget.setText("lblPrice", string.format("^yellow;%d Pixels", price))
 
-  if destroyed then
-    widget.setText("lblOwnedBadge", "^red;[NAVE DESTRUÍDA]")
-    widget.setText("btnBuy", "ACIONAR SEGURO")
+  if seized then
+    widget.setText("lblOwnedBadge", "^red;[NAVE APREENDIDA]")
+    widget.setText("btnBuy", "LIBERAR NO SEGURO")
     widget.setButtonEnabled("btnBuy", false)
   elseif owned then
     widget.setText("lblOwnedBadge", "^green;[ADQUIRIDA]")
@@ -102,10 +102,10 @@ function refreshUi()
 
   if self.statusMsg then
     widget.setText("lblStatus", self.statusMsg)
-  elseif destroyed then
-    widget.setText("lblStatus", "^orange;Sua nave foi destruída! Fale com o Corretor de Seguros em SpawnPlanet para reconstruí-la.")
+  elseif seized then
+    widget.setText("lblStatus", "^orange;Sua nave foi apreendida pela Federação! Fale com o Corretor de Seguros em SpawnPlanet para liberá-la.")
   elseif owned then
-    widget.setText("lblStatus", "^green;Sua nave está pronta com combustível cheio! Clique em Subir para a Nave.")
+    widget.setText("lblStatus", "^green;Sua nave está pronta com combustível cheio e Manipulador equipado! Clique em Subir para a Nave.")
   elseif not licensed then
     widget.setText("lblStatus", "^red;Você precisa da Licença de Piloto! Use a Máquina de Realidade Virtual ao lado para fazer o tutorial.")
   elseif pixels < price then
@@ -119,8 +119,8 @@ function buyShip()
   local ship = currentShip()
   if not ship then return end
 
-  if isShipDestroyed() then
-    self.statusMsg = "^orange;Sua nave foi destruída! Acione o Seguro de Naves em SpawnPlanet para reconstruir."
+  if isShipUnavailable() then
+    self.statusMsg = "^orange;Sua nave está apreendida! Fale com o Corretor de Seguros em SpawnPlanet para liberá-la."
     pane.playSound("/sfx/interface/clickon_error.ogg")
     refreshUi()
     return
@@ -163,10 +163,12 @@ function buyShip()
     shipSpeed = ship.shipSpeed or 15.0,
     capabilities = ship.capabilities or { "teleport", "planetTravel", "systemTravel" }
   })
+  player.giveEssentialItem("beamaxe", "beamaxe")
   player.setProperty("spacebound_hasShip", true)
   player.setProperty("spacebound_shipDestroyed", false)
+  player.setProperty("spacebound_shipSeized", false)
   self.justPurchased = true
-  self.statusMsg = "^green;Parabéns! Nave comprada com recursos desbloqueados e combustível 100% cheio!"
+  self.statusMsg = "^green;Parabéns! Nave comprada (combustível 100%) e Manipulador de Matéria equipado!"
   pane.playSound("/sfx/interface/ship_powerup.ogg")
   refreshUi()
 end

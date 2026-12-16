@@ -1,5 +1,5 @@
--- SpaceBound: Soldado Galáctico de Ronda do Acampamento e Cidade do Planeta Inicial
--- - Modo Pacífico (friendly team 1): faz ronda contínua pela cidade/acampamento e ataca monstros selvagens da natureza!
+-- SpaceBound: Unidade Exterminadora T-800 de Ronda do Acampamento e Cidade do Planeta Inicial
+-- - Modo Pacífico (friendly team 1): faz ronda contínua pela cidade/acampamento e abate monstros selvagens da natureza!
 -- - Modo Alerta (enemy team 99): persegue e atira em jogadores procurados (wantedStars > 0) — facção separada da natureza!
 require "/scripts/vec2.lua"
 
@@ -19,13 +19,13 @@ end
 
 function interact(args)
   if self.alertMode then
-    npc.say("RENDA-SE EM NOME DA FEDERACAO GALACTICA!")
+    npc.say("ALVO PROCURADO DETECTADO. EXECUTANDO PROTOCOLO T-800.")
     return
   end
   local lines = {
-    "Soldado Galactico em ronda! A Central de Teleporte fica no centro da cidade.",
-    "Mantenha a paz na cidade! Qualquer roubo ou ataque aciona a Policia da Federacao.",
-    "Estamos protegendo a cidade contra criaturas selvagens da natureza."
+    "UNIDADE T-800 EM RONDA. CENTRAL DE TELEPORTE LOCALIZADA NO CENTRO DA CIDADE.",
+    "PERÍMETRO SOB VIGILÂNCIA DA FEDERAÇÃO. QUALQUER INFRAÇÃO ACIONARÁ HORDA DE EXTERMÍNIO.",
+    "SISTEMAS ÓPTICOS ATIVOS. ELIMINANDO CRIATURAS HOSTIS DA NATUREZA NO SETOR."
   }
   npc.say(lines[math.random(1, #lines)])
 end
@@ -93,7 +93,7 @@ function update(dt)
       npc.setDamageTeam({ type = "enemy", team = 99 })
       if self.sayCd <= 0 then
         self.sayCd = 10.0
-        npc.say("SUSPEITO PROCURADO AVISTADO NA RONDA! ABRA FOGO!")
+        npc.say("ALVO PROCURADO CONFIRMADO. UNIDADE T-800 ABRINDO FOGO!")
       end
     end
     self.alertTimer = 14.0
@@ -108,7 +108,7 @@ function update(dt)
       npc.setDamageTeam({ type = "friendly", team = 1 })
       if self.sayCd <= 0 then
         self.sayCd = 10.0
-        npc.say("Suspeito perdido de vista. Retomando ronda no setor.")
+        npc.say("SETOR ESTABILIZADO. RETOMANDO PATRULHA T-800.")
       end
     end
   end
@@ -140,7 +140,6 @@ function update(dt)
     return
   end
 
-  -- Verifica degrau (sobe 1 bloco) ou parede/abismo
   local dir = self.patrolDir
   local wallLow = world.lineTileCollision({ pos[1], pos[2] - 0.8 }, { pos[1] + dir * 1.4, pos[2] - 0.8 })
   local wallHigh = world.lineTileCollision({ pos[1], pos[2] + 1.0 }, { pos[1] + dir * 1.4, pos[2] + 1.0 })
@@ -178,12 +177,12 @@ function engageTarget(pos, targetPos, dt, isPlayerTarget)
   end
 
   if self.fireCd <= 0 and dist <= 22.0 then
-    self.fireCd = isPlayerTarget and 0.95 or 0.75
+    self.fireCd = isPlayerTarget and 0.90 or 0.75
     local muzzle = { pos[1] + dir * 1.1, pos[2] + 0.4 }
     local aim = vec2.norm(vec2.sub(targetPos, muzzle))
-    world.spawnProjectile("blueplasmabullet", muzzle, entity.id(), aim, false, {
+    world.spawnProjectile("firelasershot", muzzle, entity.id(), aim, false, {
       power = isPlayerTarget and 10 or 14,
-      speed = 54
+      speed = 56
     })
   end
 end

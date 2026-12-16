@@ -37609,8 +37609,8 @@ h´å ³¢™ÍU@yzı)`•Ï‡Ëx£Z7\ı¶Q€¿n¾û<ü»UR    IEND®B`‚‰PNG
     },
     "windowtitle" : {
       "type" : "title",
-      "title" : " Seguro de Naves - SpaceBound",
-      "subtitle" : " ^#fcd34d;ReconstruÃ§Ã£o de naves perdidas em batalha",
+      "title" : " LiberaÃ§Ã£o & Seguro de Naves - SpaceBound",
+      "subtitle" : " ^#fcd34d;LiberaÃ§Ã£o de naves apreendidas pela FederaÃ§Ã£o",
       "icon" : {
         "type" : "image",
         "file" : "/interface/scripted/shipshop/titleicon.png",
@@ -37742,7 +37742,7 @@ function refreshUi()
   local activeCost = seized and self.seizureFine or self.rebuildCost
   widget.setText("lblPixels", "^yellow;" .. tostring(pixels))
 
-  if seized then
+  if seized or destroyed then
     widget.setText("lblCost", string.format("^orange;Multa da FederaÃ§Ã£o para liberar nave apreendida: %d Pixels", activeCost))
     widget.setText("lblPolicyStatus", "^red;APREENDIDA")
     widget.setText("lblShipStateTitle", "^red;NAVE APREENDIDA PELA FEDERAÃ‡ÃƒO GALÃCTICA!")
@@ -37750,26 +37750,18 @@ function refreshUi()
     widget.setButtonEnabled("btnRebuild", true)
     widget.setText("btnRebuild", string.format("LIBERAR (%d px)", activeCost))
     widget.setButtonEnabled("btnBeam", false)
-  elseif destroyed then
-    widget.setText("lblCost", string.format("^yellow;Franquia de reconstruÃ§Ã£o do seguro: %d Pixels", activeCost))
-    widget.setText("lblPolicyStatus", "^red;NAVE DESTRUÃDA")
-    widget.setText("lblShipStateTitle", "^red;ALERTA: Sua nave foi destruÃ­da em combate!")
-    widget.setText("lblShipStateDesc", "^white;Enquanto sua nave nÃ£o for reconstruÃ­da pelo seguro, seu ponto de renascimento (spawn) permanece em ^cyan;SpawnPlanet^white; e vocÃª nÃ£o pode embarcar.\n\nAcione o seguro abaixo para reconstruir sua nave completa com combustÃ­vel 100% cheio!")
-    widget.setButtonEnabled("btnRebuild", true)
-    widget.setText("btnRebuild", string.format("RECONSTRUIR (%d px)", activeCost))
-    widget.setButtonEnabled("btnBeam", false)
   elseif hasActiveShip then
-    widget.setText("lblCost", string.format("^yellow;Franquia Seguro: %d px  *  LiberaÃ§Ã£o ApreensÃ£o: %d px", self.rebuildCost, self.seizureFine))
+    widget.setText("lblCost", string.format("^yellow;Taxa de LiberaÃ§Ã£o em caso de apreensÃ£o: %d Pixels", self.seizureFine))
     widget.setText("lblPolicyStatus", "^green;OPERACIONAL OK")
-    widget.setText("lblShipStateTitle", "^green;Sua nave estÃ¡ operacional e segurada!")
-    widget.setText("lblShipStateDesc", "^white;Sua nave espacial estÃ¡ ativa e coberta pela apÃ³lice galÃ¡ctica.\n\nCaso perca sua nave em batalha ou seja apreendida pela ^red;FederaÃ§Ã£o GalÃ¡ctica^white;, vocÃª retornarÃ¡ a SpawnPlanet para recuperÃ¡-la aqui.")
+    widget.setText("lblShipStateTitle", "^green;Sua nave estÃ¡ operacional e regularizada!")
+    widget.setText("lblShipStateDesc", "^white;Sua nave espacial estÃ¡ ativa e liberada para voar pela galÃ¡xia.\n\nCaso seja preso e tenha sua nave apreendida pela ^red;FederaÃ§Ã£o GalÃ¡ctica^white;, vocÃª retornarÃ¡ a SpawnPlanet para pagar a fianÃ§a e recuperÃ¡-la aqui.")
     widget.setButtonEnabled("btnRebuild", false)
-    widget.setText("btnRebuild", "NAVE INTACTA OK")
+    widget.setText("btnRebuild", "NAVE REGULAR OK")
     widget.setButtonEnabled("btnBeam", true)
   else
-    widget.setText("lblCost", string.format("^yellow;Franquia Seguro: %d px  *  LiberaÃ§Ã£o ApreensÃ£o: %d px", self.rebuildCost, self.seizureFine))
+    widget.setText("lblCost", string.format("^yellow;Taxa de LiberaÃ§Ã£o em caso de apreensÃ£o: %d Pixels", self.seizureFine))
     widget.setText("lblPolicyStatus", "^orange;SEM NAVE")
-    widget.setText("lblShipStateTitle", "^orange;VocÃª ainda nÃ£o possui uma nave segurada")
+    widget.setText("lblShipStateTitle", "^orange;VocÃª ainda nÃ£o possui uma nave registrada")
     widget.setText("lblShipStateDesc", "^white;FaÃ§a o treinamento na ^#c4b5fd;MÃ¡quina de Realidade Virtual^white; para conquistar sua LicenÃ§a de Piloto e compre sua primeira nave com o ^cyan;CapitÃ£o Marcos (Vendedor de Naves)^white;.")
     widget.setButtonEnabled("btnRebuild", false)
     widget.setText("btnRebuild", "INDISPONÃVEL")
@@ -37778,12 +37770,10 @@ function refreshUi()
 
   if self.feedback then
     widget.setText("lblFeedback", self.feedback)
-  elseif seized then
+  elseif seized or destroyed then
     widget.setText("lblFeedback", pixels >= activeCost and "^green;Saldo suficiente! Clique em LIBERAR para recuperar sua nave apreendida." or string.format("^orange;VocÃª precisa de %d Pixels para pagar a multa da FederaÃ§Ã£o.", activeCost))
-  elseif destroyed then
-    widget.setText("lblFeedback", pixels >= activeCost and "^green;Saldo suficiente! Clique em RECONSTRUIR para recuperar sua nave." or string.format("^orange;VocÃª precisa de %d Pixels para acionar o seguro.", activeCost))
   else
-    widget.setText("lblFeedback", "^#94a3b8;Seguro Espacial & LiberaÃ§Ã£o de Naves - SpaceBound.")
+    widget.setText("lblFeedback", "^#94a3b8;Seguro & LiberaÃ§Ã£o de Naves - SpaceBound.")
   end
 end
 
@@ -38245,15 +38235,15 @@ function hasPilotLicense()
   return player.getProperty("spacebound_pilotLicense") == true
 end
 
-function isShipDestroyed()
-  return player.getProperty("spacebound_shipDestroyed") == true
-      or player.getProperty("spacebound_shipSeized") == true
+function isShipUnavailable()
+  return player.getProperty("spacebound_shipSeized") == true
+      or player.getProperty("spacebound_shipDestroyed") == true
 end
 
 function hasShipOwned(ship)
   if not ship then return false end
   if self.justPurchased then return true end
-  if isShipDestroyed() then return false end
+  if isShipUnavailable() then return false end
   local upgrades = player.shipUpgrades() or {}
   local lvl = upgrades.shipLevel or 0
   return lvl >= (ship.shipLevel or 3)
@@ -38261,7 +38251,7 @@ end
 
 function hasAnyShip()
   if self.justPurchased then return true end
-  if isShipDestroyed() then return false end
+  if isShipUnavailable() then return false end
   local upgrades = player.shipUpgrades() or {}
   return (upgrades.shipLevel or 0) >= 1
 end
@@ -38272,7 +38262,7 @@ function refreshUi()
 
   local pixels = player.currency("money") or 0
   local licensed = hasPilotLicense()
-  local destroyed = isShipDestroyed()
+  local seized = isShipUnavailable()
   local owned = hasShipOwned(ship)
   local canBeam = hasAnyShip()
   local price = ship.price or 1000
@@ -38290,9 +38280,9 @@ function refreshUi()
   widget.setText("lblShipDesc", ship.description or "")
   widget.setText("lblPrice", string.format("^yellow;%d Pixels", price))
 
-  if destroyed then
-    widget.setText("lblOwnedBadge", "^red;[NAVE DESTRUÃDA]")
-    widget.setText("btnBuy", "ACIONAR SEGURO")
+  if seized then
+    widget.setText("lblOwnedBadge", "^red;[NAVE APREENDIDA]")
+    widget.setText("btnBuy", "LIBERAR NO SEGURO")
     widget.setButtonEnabled("btnBuy", false)
   elseif owned then
     widget.setText("lblOwnedBadge", "^green;[ADQUIRIDA]")
@@ -38316,10 +38306,10 @@ function refreshUi()
 
   if self.statusMsg then
     widget.setText("lblStatus", self.statusMsg)
-  elseif destroyed then
-    widget.setText("lblStatus", "^orange;Sua nave foi destruÃ­da! Fale com o Corretor de Seguros em SpawnPlanet para reconstruÃ­-la.")
+  elseif seized then
+    widget.setText("lblStatus", "^orange;Sua nave foi apreendida pela FederaÃ§Ã£o! Fale com o Corretor de Seguros em SpawnPlanet para liberÃ¡-la.")
   elseif owned then
-    widget.setText("lblStatus", "^green;Sua nave estÃ¡ pronta com combustÃ­vel cheio! Clique em Subir para a Nave.")
+    widget.setText("lblStatus", "^green;Sua nave estÃ¡ pronta com combustÃ­vel cheio e Manipulador equipado! Clique em Subir para a Nave.")
   elseif not licensed then
     widget.setText("lblStatus", "^red;VocÃª precisa da LicenÃ§a de Piloto! Use a MÃ¡quina de Realidade Virtual ao lado para fazer o tutorial.")
   elseif pixels < price then
@@ -38333,8 +38323,8 @@ function buyShip()
   local ship = currentShip()
   if not ship then return end
 
-  if isShipDestroyed() then
-    self.statusMsg = "^orange;Sua nave foi destruÃ­da! Acione o Seguro de Naves em SpawnPlanet para reconstruir."
+  if isShipUnavailable() then
+    self.statusMsg = "^orange;Sua nave estÃ¡ apreendida! Fale com o Corretor de Seguros em SpawnPlanet para liberÃ¡-la."
     pane.playSound("/sfx/interface/clickon_error.ogg")
     refreshUi()
     return
@@ -38377,10 +38367,12 @@ function buyShip()
     shipSpeed = ship.shipSpeed or 15.0,
     capabilities = ship.capabilities or { "teleport", "planetTravel", "systemTravel" }
   })
+  player.giveEssentialItem("beamaxe", "beamaxe")
   player.setProperty("spacebound_hasShip", true)
   player.setProperty("spacebound_shipDestroyed", false)
+  player.setProperty("spacebound_shipSeized", false)
   self.justPurchased = true
-  self.statusMsg = "^green;ParabÃ©ns! Nave comprada com recursos desbloqueados e combustÃ­vel 100% cheio!"
+  self.statusMsg = "^green;ParabÃ©ns! Nave comprada (combustÃ­vel 100%) e Manipulador de MatÃ©ria equipado!"
   pane.playSound("/sfx/interface/ship_powerup.ogg")
   refreshUi()
 end
@@ -38751,13 +38743,13 @@ end
 local MODULES = {
   {
     title = "^cyan;MÃ³dulo 1/4 - Como Lidar com sua Nave",
-    body = "^white;Sua nave Ã© sua base mÃ³vel na galÃ¡xia:\n* Use o botÃ£o ^cyan;Subir para a Nave^white; (barra lateral direita) para embarcar de qualquer lugar seguro.\n* Na cabine estÃ£o: a ^yellow;Cadeira do CapitÃ£o^white; (navegaÃ§Ã£o), o ^yellow;Teletransportador^white;, a ^yellow;Escotilha de CombustÃ­vel^white; e o ^orange;Painel de Ataque^white;.\n* Se sua nave for destruÃ­da em combate, volte ao Trade Post e acione o ^yellow;Seguro de Naves^white;!",
+    body = "^white;Sua nave Ã© sua base mÃ³vel na galÃ¡xia:\n* Use o botÃ£o ^cyan;Subir para a Nave^white; (barra lateral direita) para embarcar de qualquer lugar seguro.\n* Na cabine estÃ£o: a ^yellow;Cadeira do CapitÃ£o^white; (navegaÃ§Ã£o), o ^yellow;Teletransportador^white;, a ^yellow;Escotilha de CombustÃ­vel^white; e o ^cyan;Terminal S.A.I.L.^white;.\n* Se sua nave for apreendida pela FederaÃ§Ã£o, volte ao Trade Post e fale com o ^yellow;Corretor de Seguros^white;!",
     btn = "SIMULAR CONTROLES DA NAVE",
     doneMsg = "^green;[VR 1/4 OK] Sistemas de bordo, cabine e controles verificados com sucesso!"
   },
   {
     title = "^cyan;MÃ³dulo 2/4 - Como Descer para Planetas",
-    body = "^white;Para explorar planetas com sua nave em Ã³rbita:\n* Interaja com o ^cyan;Teletransportador^white; da nave (tecla ^yellow;[E]^white; ou toque ^yellow;USAR^white;) ou clique em ^cyan;Descer ao Planeta^white; na barra direita.\n* VocÃª tambÃ©m pode retornar a ^green;SpawnPlanet^white; a qualquer momento pelo Teletransportador da nave.\n* Se houver ataque inimigo enquanto estiver no planeta, use o ^red;Alerta de Defesa^white; para teleportar direto Ã  nave!",
+    body = "^white;Para explorar planetas com sua nave em Ã³rbita:\n* Interaja com o ^cyan;Teletransportador^white; da nave (tecla ^yellow;[E]^white; ou toque ^yellow;USAR^white;) ou clique em ^cyan;Descer ao Planeta^white; na barra direita.\n* VocÃª tambÃ©m pode retornar a ^green;SpawnPlanet^white; a qualquer momento pelo Teletransportador da nave.\n* Ao conquistar sua licenÃ§a vocÃª tambÃ©m recebe o ^cyan;Manipulador de MatÃ©ria^white; equipado para minerar planetas!",
     btn = "SIMULAR DESCIDA AO PLANETA",
     doneMsg = "^green;[VR 2/4 OK] Procedimento de teleporte planetÃ¡rio e retorno concluÃ­do!"
   },
@@ -38769,9 +38761,9 @@ local MODULES = {
   },
   {
     title = "^cyan;MÃ³dulo 4/4 - Navegar entre Planetas e Sistemas",
-    body = "^white;Dominando a navegaÃ§Ã£o espacial:\n* Sente-se na ^yellow;Cadeira do CapitÃ£o^white; para abrir o ^cyan;Console de NavegaÃ§Ã£o^white;.\n* Clique em um planeta do sistema atual para voar atÃ© a Ã³rbita (sem gastar FTL), ou dÃª zoom out para selecionar ^#c4b5fd;outros sistemas estelares^white; (usa combustÃ­vel).\n* AtenÃ§Ã£o: cruzar rotas com nÃ£o-amigos ativa ^orange;Batalha GalÃ¡ctica^white;, e dividir Ã³rbita ativa ^red;Batalha PlanetÃ¡ria^white;!",
+    body = "^white;Dominando a navegaÃ§Ã£o espacial:\n* Sente-se na ^yellow;Cadeira do CapitÃ£o^white; para abrir o ^cyan;Console de NavegaÃ§Ã£o^white;.\n* Clique em um planeta do sistema atual para voar atÃ© a Ã³rbita (sem gastar FTL), ou dÃª zoom out para selecionar ^#c4b5fd;outros sistemas estelares^white; (usa combustÃ­vel).\n* Cuidado ao explorar planetas habitados: infraÃ§Ãµes acionam a ^red;Horda de Exterminadores T-800 da FederaÃ§Ã£o^white;!",
     btn = "CONCLUIR E OBTER LICENÃ‡A",
-    doneMsg = "^green;PARABÃ‰NS! Treinamento VR concluÃ­do - LICENÃ‡A DE PILOTO CONCEDIDA!"
+    doneMsg = "^green;PARABÃ‰NS! LICENÃ‡A DE PILOTO CONCEDIDA + Manipulador de MatÃ©ria equipado!"
   }
 }
 
@@ -38830,6 +38822,7 @@ function runStep()
 
   if self.completedCount >= total then
     player.setProperty("spacebound_pilotLicense", true)
+    player.giveEssentialItem("beamaxe", "beamaxe")
     pane.playSound("/sfx/interface/ship_powerup.ogg")
   else
     pane.playSound("/sfx/interface/clickon_success.ogg")
@@ -40483,7 +40476,127 @@ ls~Â²‚°‚0aÛÂÁ<,,Œ%lM‰0Ï*Ó#€„ì7AˆE×ÍD##3—`!ƒ@ÌD8,›òÏÏŒ,I| #æ\…°™!ôï
 ˆ¶½Äü\0ŒÄ¥Dèº®3 />‚Å’YÑWá-ıYèº®ëº®ëº®ëº®#ñ!
 @ÌC`L„>Ú`„Íÿ€°$™÷“õ³ğËæ#4c!lLX!Â¼_X¶„èº¥"ÀÈaÂ¼Ïñ«}ÎN–0Æ¶Ä{¿Ú‡s“^F x'{îÄoÂ`Ş#yµÏOW÷ç|Â2QğNÇ¯ö1Ïö'‰0N¸¸ô>aW¸Wé§&Oø	ã:­2m´û5uõWäÚ:×´Ñæ/ Œ\ºø¸Ä3ñKûº+ÏÁXmş¢A¥‹‹AØ+ ,ól¼-ë9îv(Œ6Ñ \»ø¨hI¶%Œ°xÖn)Ïâá¾_oïÅ÷-¯¬¶$Œ8VzUAXFØæU„Õv—Ïâj óåóæuí®ö¥ä(¤àXÛş¯µÃñF²¬ç–y–¿ŸñöqÈ#l^×ÿşT«âµ«ëSüs=ùG£ÉµÛ¼Vt•Şªm)ú{K^Ï£MWl¶;sòæõÿ7äÛP`Sğ}`^G¿NBÈÂ–Yœ@? a;Xxa‘	,[Bˆ°ü©ºÎèÇG(X"BB,“Á`,’ çÏıúÆRIf™tæ5èº®#ƒŠ
 °›%ÀÌàgƒCÈ²äBGƒ	[~Ñ,‚0ar
-€dº&úÙà`Û!ÉBGƒ…í ü	“¶e;™®éÆd¢ÒÑ`ñ3«ßÁÉtMñ³ÁÁX!ÂŠÂ¿Fƒ°/š%ŒmoD°KÓ5+“S Ë.M×¬‚nêú—şÁèøTËÌ¬T‰€ea(^œj)(¶{(f]KØ’° á%\mvğŒpÁºŠÒ5²‚°„ ~ŞH¶fØHSè)şÆ¥“IDŞ'°LóGh÷ù.¶§[FğÑqúı%N¢	[óLH€,å]$3iY[……í@ñ{£@¥¼£`&íëš<BğrÀø¸‹¤jäÆ¿vùíß	ÄÑñ((ğË´›ùÑoõ·.Ñng‰Pß‡ILwØq&óÿFSß²Ÿ=¿kßv”·ÌÍ(0¿[İİPÖNa| L€xaõi n¿ãÒ¶œ(Va ®$Âã“l™İÓ†*<ùÓ­Î$ßs‹²ú´an}ØÒu]w¡ş¢ÄƒÿÂR­    IEND®B`‚[{"op": "replace", "path": "/aliases/lay.1", "value": "run.8"}][{"op": "replace", "path": "/aliases/lay.1", "value": "run.8"}][{"op": "replace", "path": "/aliases/lay.1", "value": "run.8"}]{
+€dº&úÙà`Û!ÉBGƒ…í ü	“¶e;™®éÆd¢ÒÑ`ñ3«ßÁÉtMñ³ÁÁX!ÂŠÂ¿Fƒ°/š%ŒmoD°KÓ5+“S Ë.M×¬‚nêú—şÁèøTËÌ¬T‰€ea(^œj)(¶{(f]KØ’° á%\mvğŒpÁºŠÒ5²‚°„ ~ŞH¶fØHSè)şÆ¥“IDŞ'°LóGh÷ù.¶§[FğÑqúı%N¢	[óLH€,å]$3iY[……í@ñ{£@¥¼£`&íëš<BğrÀø¸‹¤jäÆ¿vùíß	ÄÑñ((ğË´›ùÑoõ·.Ñng‰Pß‡ILwØq&óÿFSß²Ÿ=¿kßv”·ÌÍ(0¿[İİPÖNa| L€xaõi n¿ãÒ¶œ(Va ®$Âã“l™İÓ†*<ùÓ­Î$ßs‹²ú´an}ØÒu]w¡ş¢ÄƒÿÂR­    IEND®B`‚[{"op": "replace", "path": "/aliases/lay.1", "value": "run.8"}][{"op": "replace", "path": "/aliases/lay.1", "value": "run.8"}][{"op": "replace", "path": "/aliases/lay.1", "value": "run.8"}]‰PNG
+
+   IHDR  ƒ  -   êrŒ  ÜIDATxÚíİM®ÕHÒ€aæ¥#Ä u		é›1cÈæì€¥° vÀ.İŸ¯:QbÙéô¹ö9öÒ«Ãõı©,ÿÄëÌŒ´_Ãğ pmì ÀŸ2ØııÏP˜û^ı)„ŒV¾ºB*ƒ¹d?İáõ÷¯| „—ÁÒÍêR:ÓMí]eĞ³³	AUK7·z;Ë€„Ùd gĞ¹s§I¾g˜ˆ„Á\şYÊad „âtAB!È@!Äe`^@‘)Î³"“ÄBˆl" =!„Ğ3 !„ ƒC‡‰A‘EgÏYª‰„BB2BAB!ÈàdñîÃÇ¡`o!Èà¢‰öë·ïC!º2‰+£dİ2¸p¢Ûöãç¯ß×õÚš¹Í‚ÒÈ z¢­ï3ôb2‰+K[3·YAºnwáÓ§ÿ¼Ëç/Ã›·ïÃ¶1ÓşLwì“¶÷cr`§2ÈĞŞ4û3#™ÎWA–xº¨	!K{³İµ¦J®ÿìõ
+@;ÇËW¯‡úâú÷¿şïEdÆö–¶	,j;Ëg†}:’­­e¾ C{qÌ¹Z2ØI™.®RI½½cÛêª—û5‹2Ÿêk‹vš@ÎtqM'£Ÿ°eÿFß·™ä57‰,I^KÓŠ228 šÈpÆşÉ5C‚Í$¯º™z_8îf€vì¸ î3¶I^ûAïàšÔs†d@¸¨¼J{7ç« ¸øÜA]ü²´:#[Y! Ô%ÆkÏ«"ƒ2 €¬B˜Î‘ ¸¨Ì ¨&"  2  2   2  2   2  2   2  2è‰¿şşgh}=•Áø}'‡ñš-ôülïßÌ˜ÈàFÌDåßÓO qe°ôï¹¯oÙ¶åo’Ap,}–ÏÉ€€œ2h	¢çî¿÷oFëAÁA2Ğ3 r‘t	a:LT€sµ†yZ¿»6ôDª‰ À2   Aü9‚¥õsÛ{ËÈ œc²™.Ö3hMÏõ–NB Î[‚Ú;©L'AÏv" ¬GÈ\QH	¿5L´Çv 9Ö#´=œpÎ`n¡ÙÚöÖ*dR ÎÛ3èY€F2ê9ød €”–  Á©E4·}i¬ĞĞp­ù2¸ˆZe¥æ
+ ÑÈàÄÕDkÏÖ^fá‚ô¢ñîÃÇ¡†vZx¦g€l	Àş¸¶¾~û>~üüõtNAçpÑ´W0--µÎ ™@!dW´WWöğæíûß(" ëp1”P’ y]Qµh?}ş2ŒÛ¦Ûd ´'&Ê0\”M^Ù„0J fÜ¿E¼åßåk2 €¼N,„"…qßÖÒ?‹ôÈ À‡¦CDd@@˜‚ı` O°†ˆÈ€ 	ö…Š"2 @‚UbJd  dà1d@€9                 D¿şşg( 2¸°¦ÿ®?ÇYÃ‰€.,ƒ²S	 \d˜ˆ Á’  d šÈ‰€È€  28ŸZë	æ¶/•“*3@'›4^“DkÒ˜ ÁIDĞ³ ÁÉ†‰¶|o-á 28Á³úsm{ü§s¤ €N>dÔÓ  d ´ È€ €R-•–ÎmŸ²Î  œT­²RsÀş¼ûğq(|ıöıéÓ~!ƒ‡=®ºµğ¬õR"@†$½­£
+?~şê¶“„Zx¦g€lÉ©N°ÑÛ\$P‹ SûÉàdÃEK/·™ÊÀ:ƒk’-9Õ	¶$Ù¢}óö=u\H°z5Ÿ>F¦=" ¥¥Ÿ\Ã_üÿK®î²_¾z=Ôí5_@d \PS!°so&ÓË(„ÇÈ á“k¦örvfœ8Î6©I 2ÀEVÊ‚È †‰Ô¿ƒÈ øSd 2 ˜H&                  ÁııÏV¨¿ÿ=ışÜï,ıìt[ùzéçæş. Àd0MØsRhÉ ÷÷×¶é Àƒ{KŸGË Õ! xÀ0Q”’A+ñ&€dsKóks=‹ @5    @\<b\Ÿ  `Ï U†ºTEU"N$ dp€¶®U  ¸w>#w•Á­  Y“lô6~ıöı‰%!:g°4‡°´VÁ0€l"¨“lô6>D·Dä	g'>à{-É’ÒR î¸‡èbmÍ ’ìNI6ú>ıñó×}eĞûş‚w D:r‘"ãKô‰Íº­%QE•Á´oŞ¾¦I6êşıôùËm¿‹Ö&€{Ÿ@JçN YÛ[F&ÓuI¦%Q•6G:7æÚ9Ê`šd#Jklcáa¥¥ÏÙ¥²(SÂÊ’ 2¶wzÇZ‹!âùQ'®Èw­eÖ‰+ZrkgAd£J«´ñå«×Ãİõ¾úò9¹WdJXYÀZ{£ŞN/²ÈcÛÓ±ìÈçBÙwubØŞi;ë$Y®uï*ƒéıÒ‚¹GS¬½/áQ2È’`3%€¥öFM°õVK+òÍÂ4¹F>ê¤)¹flk}.NÛøĞ§–î1de˜(Óøv¦qùrqÕre0w÷¹×X·µ‡xd@Æ¶†y6‘ÒR%z·ÜÁFnïÓ¸ëL‚ÚÖ‘zBqÚ»Õ‘ÁÉeP'¬è2XJ°‘ï£NtöŞd)2À‰dĞ[­”tN™.r±g¹ğËl–äZßqgê%f:'pBô"ƒ2]@Yî²ç¬‹öøuö3<¬g0'‡l2¨¬;W dğÌGYg•ñV dpÀ0ÑœÈ  T…®&ÊºÖ  ÈÀSK€È  î,ƒÖš‚µí[~‡  ¸n}ŞPoÕ @‚a¢¹»ùµUÈ­íz tÎ`ë]şÚ6= H8g°”Ğ·¬DÖ3 €“Tíñ.dÕD  ´” €È  È€ €È  . ƒ¨“Åd €2¨M’õ®˜û~ï«1É  ‚È õ^‚Ö«,o}ãYa8‘ ÁDs	zºí<rxÉ‰€6Ê`î{­a¥µ^ @°	äŞä¿$„-Ï.jÉƒ  y5Q¦*"2 @Ö 2X«&zîã§£—“’ 2è,-mUµd±¥µõ·î-ƒw>#N, ¨sÖáëziıŞsär/Œ;ôë·ïO€"¨sÖá=ƒõ­jk•H&ŸËÎıñó×0B 2Pç¬CG±´F %AkqZ”›E¤`wl)íÆÚ<A¤Éå¥1¸èdÒ".àØy¥¥;Ë S‚ÍÔ‹1{m‘ÁÅ‡‰ˆK/†‰ÈÀ0qÙ¯Äuásõ®ÃD­ñıu¡ı^´ñùË0òæíû!Ã	ån{L®YÚš©¢,S)t¶›,ûµÎY‡È g5òZrß"2xÚ™IDPÚšá+mÍ`Ç¶–}½­/_½²ˆ+Ór“•å|­sÖ]dĞ³:9«Š2õ
+J[3´wl_-¯mÍ´J[³ÜŒdI°Yöí4.ƒÖ±ç¼3¢2ˆ€¸î³_£'­ÌmÍ`3ìÛé5uwô>nbmZ´uYD@\Ä•UYl–ó`Ú¶»Í¬mŠºèÇt»³´5ÓğÑ;¬™é¦ë0xŸÈ‹¸®ŞŞL" 2 qÚ‹»È õnãÖ“G·–¢’ $•Á–Ÿ^M dĞ±¹wUñÚÏë @â9ƒ½ª…ô à2è--Í¶Î  È`C5Ñ{N$ d ´Ô‰€È€  2 2 @d@ È€È    2  d@d €È€  2 2 @d@ È`NõKiæ7=÷øéµŞ¬ı½Öv2ˆM}¬Ö~ÎşÊ •˜[ï5îÆœæÄ¡g_kÛæ¾.ÛHÒ3èIÜ­Ïm-èäéL“ÿÖO e°t”–zd¯—@ÀEzkI}íëÖÏèäŸ/XZJşd ¨&RM d@ @d  9&—JB{&zçÆü{×˜3ˆY:º47ĞSnÚ*1İ²^À×”Ïw>>ÑSMÔ31Ü»€b–ö®+èùıÖßğÀÁÜç(‚ŞÒÒ"µJ¢éß\êUA¼rQ2 .¶ÎàH´¿a¢8ÃDk%£{ÈÀ0tÎ`iŒ¿÷Q­¹=ƒ¼s­µkCPÖ  ¨&zä| œãÙG ”–’  @lçom6lTÊfGÏôOæî=”ó¨¡!Çd°Ak•?½ß‹(ƒ¯ß¾…è	áèÄµ4±»¶PlîsËâ²ŞÉç#ÈtüÏÈŸ¿Èø=ƒ–"­0^“ÁxB"Ÿ”G'®µ÷´dñÜõkûÈ}šåøŸ…7oßÿÀ¸Ï£Ê¸¾ùŠ,¬z2L´å±«‹²ğ{$®-wè½2èMğ’ÁÜñŸ^\Ñ{Šz³å|÷í§Ï_ş]ßÜD“Ai_-«ˆÂ÷ei×´‡­=j¢EäRÓzÇÎYö*w*kÃD=CGÏ‘Á#†‰æ.®¹+j¢ÍĞ¾úæ¥ìß²­´?ÒÿÃ\#÷^¦m<T{e¨&*'A†dPÄeØ¢o•ıW‹ ¾Æ¢ölæÚ±­Km<|˜è
+¥¥õİ@¢°.¬l¼|õz¨ï¸£E–ABÁ¸o‘÷iô6Zgp'd™CÈÔ‹É*„ãñÑePOr:·N(ƒŞª ˆ¥¤s1îÄl´z1÷lÇxloı¹²­÷o`ş<¸÷1G\"ƒAÁñI`ÊI¾0—°ç¾îMî­¿]o@sI?â‹kÎ*ƒ£ïö—’ÿÖÏV/ õ»„ $ìÁù¥p/ p’a¢ÖËoÈ —–†oZ	½5Œ´e˜ˆ€28[8‰ 8‰  2X•AkMÁÚö­°#ƒ¸s=GkÛ[%©æ€2¸õÉ£½UGd«Ì´gÑYO5‘g@²a¢[ŞMpËËpÈ OÏ`ëöV@Ï H4g°õ.m›Aşa¢£ àœÁRBß²YÏ ÿšƒé±µ…c=+™‰ HXMÔJäŞlF2Ò ”–’       Áõd°¶Ğª·ªfËªİ«Uéô>ÎbËë9÷8f÷hëUı09ÛµE{kÏâéyåãôç[¿³ö÷ÎT×ß³î–×sîqÌlëÚÿÃR²<Ës zŞ–·´ŸÖöqök‹’ÈàÖW>ö¼Ulë÷Î$„Şıº–<ö<fG¶uËÿSkÛ™eĞ›¨Ïvm‘ÁIdpËCß¶~ï¬C	{½s¯cvd[Éà6ôöÆ2_[dhÎà–W>îù
+É3=2ú¨×sîqÌlkoÏñÖ¶f3èÙ¿g¿¶È@5`¢d@Àöù 2 ƒ¬2pWwLÿ-ïk¸J[›‘èâ§¯0iM*öNüQ³Ÿ©­†ÎÈ€ÜÁœ¢²¨§ÄrË"¦=Ê43µUÏ€ÈÀI{šÚóˆ2ÈÒV2 28ñóX®4gpëĞË‘5û™Új®‰È 8Ù]%¨&"2À…'õ
+È€È  îy¶Ï#ï°xßÈ€È Ÿö{ÁZéçÑmîùoõL&?Šw>ç%ÁEyd"ØëkO=rbwË²¨2øúíûP 2 ƒ‹òÈD°×ûîÑ3Øã˜[^İxïsàÇÏ_¿!2 ƒ‹Êà‰à¨÷=gĞû¼ı[W3?ºwh¸ˆÈÀ0‘DğÀµ Qz	oŞ¾wüÉ€.Íç/ƒD ç ^¢ãOd@_¸¦!úêb•D÷­Ò#2}òª$9~Ì?ªÌİ·JÈ |U‘dpÜúƒè=kîW¥Gd`ñÙE{ÑEAÇWéÕsrd@Ÿ]|Î ªûc)½ƒ²É€Ü"ô¬}qŸaX2 2 d@îWëŒsd „ŒQÓy92BˆËÀ0‘B\\-l– àšØ	  2   €  d  xâ¿'ï³»8ü    IEND®B`‚‰PNG
+
+   IHDR   V     d> ¢  ıIDATxÚíİ1®ä4 à×#
+¨!!!ÑmG¹ ‰’–
+q:$Àö$[q î’UV
+ÊZ¶ã$öÄÎ|–¬Ì›yEô=ÏŸ?~ùí—iš^ôúBkØ=í£?™–ûl}µ]ƒ±×Ÿ§ş`7`c¯cÇ‘p‡€1,tcKBÁHñ÷²{¦}âö.°±4kô¯}÷°©‹Úˆ7—ÁæÀR°òØF°FìNÜØ­kéì“å²Ò-°OÛêÊ›¿íu.·úˆ-™öÛÊ]KâiIÎû4°{Ò¬T¶°'5»ìQĞRØ#s¹µÛ7ß½šÖ=öy³»•—¦î¨rÀ¹PğÈ\w†ûé—ßşïáÏKï"+ÈıC±·\7ù×ßo>èÿüûßû÷¥['aSìIÜ¡Flï·«ËÅk(Ø¦?ıìóé‹/¿r¡Áˆ=;xıãÇ7?¿z™;Øg-è­ıúûïû×_}ovË´!X,X°X°`5°`Á‚,X°`Á‚,X°`Á‚,X°`Á‚,ØA`se”±²Ê+[i¹g7°¥e”=À–gw°¹Ú©`·Î³KØTï6w]\¼Ö•~=Ø·ëNğ\?Õnî<»‚]
+ÓR_±^`çó¿eáyv	›«øë6uÓÛ?_À6<Ow^•š’Os`Á‚,X°`Á‚,X°`«Àº*Ü°áëÔjôvùl û}°;CØF#vVV ,Ø6°v«o´F7X#¬Ppƒ9YX°X°`5°‡[I™*Øƒ°¹2U°PÃb:»|V†µËgXûÒV¾xÙğ·rÛÚås®N{6V™8Ğm{Õ×ª-åJ>İÒ‚ÕÀ‚«,X°`Á‚ö0ìË=/‡_§j»rŸƒ= 4Â‡ƒ5bÆØXm­P ¶^»CnÛì]nŒX°`«„µ´²°`Á‚,X°`Á‚¬ZÚ	lÔeñ°`S¸–.9‰ºµk=Ø“°‚¨ˆ[²|	Øm½D¸|·»Õ»¬Q½`´y=‚u¼¥[î¼À’,X°`Á‚íöH™‘è
+P·~Î•ªóÚ	[zaô‚}¦›ƒ
+d`Á‚İwñÛvÏÚ.^nr©•tìu°¹%J„‚g&a4°·€-M³¶Şwñ*€ÚŠŸ½.jî›>„|ùˆİûşÕ™AÉcœİ„‚šŒGÀ.mÆ>~8l8ÒRs¬áû½…„ÔÎskèË'º[¾E(¸dÄŞ¥­ŸäQ×1°•ÂAXÔ¶ôW¹¹ƒçæ§·céÖüşbÑ¶äbtfvëŠ¯Ü‰ƒ-A [)Ä^—|ÅS°=N%vcKGbiH1»ev,Xó±æcÍÇ6bG›*Œ4Ûm(}>¶û¬`ÔùXéX°`Á‚Ûú1ÎsÕ®`KnJK@ÁnÌì­Lôàqáè[)”ìä™ƒ++ ì±v—rĞ®`ï²Ã§l•P`ûTYX°`Á‚ÛKÕÎ‚­ înêö$ìiŸ°6ñiˆkÄVjëÊD°Qçâ¹¥€.Vîâu6^óîI`´Ü¶SógÕaõºX°:X°`u°`Áê`Á‚ÕÁ> ¿Š]ªÚf§k    IEND®B`‚‰PNG
+
+   IHDR   V     d> ¢  mIDATxÚíİÁªäD Ğ·
+®DAA\3«‚Ì¨ 
+âˆ_âzğæKfí¸˜?iÉƒ5EU’N*É­îÓP¤ûõ[„3577õrë>\.—£ı€°7ì5¯>şä2Òwé±ç×á°%¸;ı¾ö v¶ô¾tì7<l¯a!DŒ]
+z‹¿§ÌØ-/°wş{°¥4ëşÛ‡†­]Ôz½q8v
+¬+İ	ÖŒ½·tëºôösYéØ;…İëÊ=µ~y-·éŒ]²ì7—».‰§KrŞ»½&Íªe×¤f7»t)ìšµÜÖ¯gß¾¸¤£ôın1v./­İQMO…‚#sİîç?ş|?òÏÃ“LıA1Z®›CşıÏ›ÆÛÿû Wºµ¶6F°glXØÈ·«ã…«„¶‡åÁO?ûü’‡?>áÇ¨c€ıâ«o.ÃññÕOOïÇã×?<‹¹V0ÂşúÛ_QG
+ûİóïŸŞÇ°°i^·4†IzÆ£7T°;Ã†],X°`Á‚,X°`Á‚,X°`Á‚,X°`Á‚,X°`Á‚{l^F™ÂŸ#Á¥çYú.ì\e$Ø©ó[+J‹;Wî¶6¢ÁÎ•{š±glØ¥e”ãlxØ%e”³ƒĞ¡ Ç­•RF­Lì¢äsª”RÉ§ÊD°`­€,X°`Á‚,X°`Á®‡-ív¶lş~Ü0rÜ‚¯§-ùºƒO<:nèP v§;¢‚•€v?Ø^w<ÛóVÒf,X°ÍCAo¸²°`Á‚,Øæ¥ŸiùçpŞi§O°éòÏ`ÁÖJ?Á6,ûp‡ã›_^€İ
+›ÏÖw¯ »±*±Àn( «•}n­w;Uò	v§’O°*ÁZ+°V ,X°`Á‚,X°`Á‚[ªñÛv®*1-ùLë¼¢>7Ûlıaä®aÍØ•16Ÿ•B¬ ,X°íË‘À6†íµÜÓŒv—P –VV ,X°`Á‚,X°`Á‚UV»Sõw	lÃÆê9¬­KíUPÛlƒİ5l]²s{ê´MµêïAÔ«ƒİ¸	D>{[ ŞõŒ7HÃyƒİéÎ,X°`İÒ‚,X°Ê‘Ju^5Xè®(Ë?Ïµö‹üìlXØZeb/ıÁŞkŒª¡
+d`Á‚½îâvGØñ¢”ÂÖö.pñZqƒPÛFºö\Ø|Û¡àÄ¬À"ŒtìMÀN¥Y9l-–FŞ"êØÒ[%ô|ÆFÚÔìİ—//µ¾‰Ã5cKİiVPš±geì’Ç8‡ß
+¦blğLØñ±ÍÒÃÇ‡Ãæ¹kzÌ^Š±BÂ›?ÅC¿7ŒÓ7Ì^Ê
+"ÌÜvªå©°=¦[iŒ-…‚ìÆ„<Œßí;õGÃ<®ækµ«„õƒ´!ck¿İÓ­^mEkíêÖ+^sÍ(-o	¶ÔŒò0Ø%˜KBA6ÊRâa=¯‰±Kfl-ÆFYVÔŒÒ²!X°Öc­Ç†[íjÆö´Û](èe=6t(èy=¶»&>½¬ÇJ·À‚,Ø#ã\zƒ våMB­Î+z[¿P3vme¢Î^°BAí1ùüÎk®*XYX°`¯¿ m›>´ÖŒ{÷¡@ûTYX°`Á‚ÛOÕŒîHtGÊ›ú€mĞÈ§Öl£IÚN5ÆÍ•ÍØ•‰9nŠ
+vCŸ©îs`–{J·¶JË=w5Ú`Á`Á‚5À‚k€Ö {ÀøĞ6tÚ9    IEND®B`‚‰PNG
+
+   IHDR  ƒ  -   êrŒ  ³IDATxÚíİMÔL€aöˆH¬HhFHHHßV,9ÀÀpÀ87©‘[“­$Çi»ºmW„ı¤ôªº«º›ÀNÇ›¿ö“Ëåò pn Àß2¸¶<}öüRû¬~UE¹e™ÊWG,»Ê`,Ù·¼şüL'BQ”x2øóæÓm~êå©ÌÚ›Ê`î`—÷	AQ”ˆ2è5nõV–	(Š’Mzn›ä—‘‚¢(·ÁXşéå02PEQÒ2PEQÈ@QE	$óŠ¢d*GËY!d`’XQ”l" =EQ=2PE!ƒM‡‰AQ”,"8ZÎ²šHQE!EQ…EQ2PEQÈà åİ‡—‚XE!ƒ&®!¶oßÜıxf‰5«¼ÈV!ƒ&®ãÏ_¿ÿB¬ç”WFÙ*dâ¢Š¸êV`ôa¦X3Ê+£l2HÕÕ®ùüù?O"òúíûËç/_ï¸ûZœ&[È/n\YÚäõâå«Ë¿ÿõÏ“h´	6bœ÷‰)xœsÇ5rÌê*n<°dH²u¢ˆã0d1¼fA-/ñ‚L ß_`‘/®’hË¤áğ}ä#Æ7%¯‰5[¼Ø·‘H+È ËÖ‹ïœòÊ/¶¯õª22XIÙBXÔØ2Ï,ò*ñ•cJè­*#ƒWej	DŠ·•jD—W}Î£6pû†L¿Èà‘=ƒŒ­ÙˆI«Ä•­—YmÏ@2<7õ¢—²˜Àò	e=¹fsÍ"/õLO ]QF+ïè$‚s_d"×Ï2<XòÔÔÒb2xÄ¦3	@ô9Â"„¹•dğT@ ‘ç‹–4ZÉ€ ˜#2  2   2  2   2  2   2  2   2  2xpyúìù¥–ÁğıÔû@,†k¶°äg—şÍè9V”ÁX%*_·¯ âÊàÏ›OwŒ]ßs×û’÷®ù›d\Ãk-ƒ©
+4vÒä‘ÁÜõ=õ3½Aïß¹U‚v”s˜ˆÈ +„"‚z¹®@s¯ âÊ ÷õX’ïıÌµï“ÕD `™ €È  È ÏA™8ne°d¹ØÜû rO6“ÁÉzµŠ¦*Bï3B »ué¤2@Kv pNÌ-+·ù@"X2LäÀyö#L%z28àœÁØ†³ŞŞ‚©÷I8æ~„%C28à¦³v5‘!# &-- 2   ƒSL ÷––öÆçîcàøó	dpŒõæV`#Ú­y÷áãe€±š¨]ZÚë<dÙ)rR.¬úâ‚Aäúúíû;J%ƒGì@¶ñlß–K†k€°È5ò5^××Ÿ¿~ß1¼G|°ÍÔ¾¨û2\d™l}QÏsÄ:·-z-¹àõÛ÷dp¶}.´±9Ö1ëñÇ4C¬Ù‡4?ùzÏ „±úL[Zš%ÉfH°5w­ªÿ]P/^¾r<W:¦æa¶e¨«uİ(9¢È¸W ƒƒÉ KRˆ`3Æš1ÎÒZ•¼·B‘Bİ«e gpĞMgåâŠê8£Ë îrG>u‚~KœÑÏı‘¤Ğk,š38ğäöÄg&ˆœJ+*rœõDaäËq$›ÎÈ`GÔİÀÈÉ!rŒYâ#È€//‹º
+&z/&ÃŒAd°h	_»1Zk1r‹QŒç‰‘Èà°w-~Jbb­ÿİû¨ˆOŒ 2pŸ"ñ‰d@ @d  d@ @d  d@ @d  d@ @d  d@ @d  d@ @áÊÓgÏ/	 œXŞ|º£aì•0 ÜK€ ÁI†‰È  œPåàµIŸ ÕD @d  d@ @Ç”A™“ÁØ\@o9©e¦ Èà R¨e0—Ü{Ÿ 28€æzD €:LÔ›3èMtB @É7˜Õ{Úg½ÛP´ï“ 28Ø†³z5‘!# d`i)   œb¹·´´î»7Q´}ï>|¼¸‘R?ÕS2H#ƒ±AOQæ
+†‹ëÛ÷÷¸Î™d£Çùó×ïû:Jdr5Q»´´×xÈ²Ó=E0\lå‚‹š(´ÏÛ(B¨ë(È ääŒÏJB.°:Ñ¶‰"BÎ”¼²´¶ë;5Ö×oß_>ùj¨ˆâõ
+ææ"ì3¨/®áb.ºVEDP'®¨=˜LÒÎwô[DPxñòÕ}=Øg°"åâ*[ÛbŒÒ+è©3%­èI6b‚­*E5XZº±j”Ä©µX'¯’"ö`Æˆ.ƒ¨I¶864Dd°s¡\€Ñ.¾ZXÃ×{0™’l=4=Nód@7H¸Q/¼±á¬,=˜¨-îá5òĞK»‚ˆÈ€0Ú{‰Øƒ™šß0üBd@Ø ÷19´‰6ÚİLÃ/õñ#2 ¤ÜĞUz-[¶™ZÜæÈ€pˆ[=DÎ2ü2 hÙ~`ød@ @d  d@ @d  d@ @d  d@ @d  d@ @d  d@ @d  ÁdğôÙó¿¬P?|İ~>ö;½Ÿmß+ß÷~nìï’ ì$ƒ6a—×?o>İ1%ŒŞÏ^ó éŒ½î!ƒ© À†‰ê¤¼•¦¿a" H6gĞ›˜›3Xò·È  ¬&"  2  2  ˆ+ƒ-ÆõÉ  şyòîÃÇË@šÁÔ2Ô±}[M“€Ç&×H±~ûşã©˜ÓÈàÚ½
+d à–É5b¼S1‡ÁC$@ "'W2xÄœAo¡·WÁ0`È…–Åûó×ï<ÃDV2r‰–\ÉÀÒR me·1gBéyÍÅKd€“ÇDJ^=DŒuìX–ä}¨ëÅËWÅ9o¨	ä%ûæ°×ĞQ6d¨°Ùbº°´À>Œ±´%{ëäúúíûÿ‹7j=(ñ~şòõ±xo.ƒ¹	à¥w ½…²&±®ë¬2qÔ-ÙsÄc9¼ÉªN´Ñ…P'ØÈÃFsñ†í\ûşŞ+‹²$­º…U“%iEµ$¬¨	¶µM°QÏ}›°JÎÔâ<\Ô‹7ô0ÑšÙBìØ8aäl©¨ÑcKXc­c+ñ–˜£&«±„}<¾­·‘{´½xÃõnA1ukŠ¹ç%l)ƒŒ	¶t¿¢&­:ÎRi#ÇZâŒk;–=Ä5Ö2ÄÚJ,ÃâX¬áV­1d´×œAd‡ƒ›AQã¬Ç/K‚Í0W¹7Pz¬åûÈÇîZšzii–$Û¶b%Øã®"jç²2mæ¤•Ao¸(Ú²½Ò:ŒŞÚÎ´:«4ºn?úrGÁUsKonw+Ô]ñˆ­±,-îÈ	6[¬µP‰ ©e°DdP„PBÄ‘¥ÅM†`@;õêïÇnSEõpQİKd`³İiHß3È ƒÈ	"[‹[‚È`Ñ}Šz¯nTgH€ÕDd Å€È  È€  ¯¦öÌ½Íï —ÁCï7´tÕ @‚a¢±ÖüÜ.ä©÷õ  éœÁµ­üŞ{z xÎ`,ÉÏ}¶äwÈ  ®&ZãYÈV€¥¥d  d@ @d  d@ @d  QeĞn »õ­§É  v–ÁÒc‘–Œ’ 2ØQõëXoaÏdd €È ÷º×­%È  ÜxÎ`ì¾Dz `5‘	d  2 €S®&êİ…ô–Ï+  d°‘Æ&…{sKW0öœŞê$2À¼ûğñ2 VÁ•2h“õÔ÷½ßí-E]2AMX3¹~ûşãèI6S¬8‰–<ålnÚT¢_ú÷È k$ØŸ¿~ß!VÁŒ¦†qÈ GX·‰W³šÈj"˜/8y¬Ãpq‘Áad`ÂîsÎs¶X3õ¸2‰kN¥~ÁŠ2¨/>‰óØ=ƒç:c¬†ßöíÅÔuƒ®”ÁpĞ ƒ:Qdˆ'J¼¯ß¾¿|şò5E‚ÍkÛ‹É"Ùèõu®C,sİîá³¡Å=Á––M”Q/‹iîó[%Ør3ˆk.Öh½˜±ë(Z‚ÍP_çÄUëMe°dUOô›Óµ2¨Ot{`£‰ ®­¢õ
+J²;¶õûq›dÇ.°(ëû—Æ%Îk]O£×Lõµ—Úœµùò\’Ûaœ¡gPŸè¨+êV½Ö<Ú„bİjic­+l!BÜmâêÅ1É¶±FëqµB(	,ÒqbÍR_{y ş|—ÕDc{z;”3EJLKº†uò6;ÄR·^{ÃZÑâ.1/9ö‘c*®¶®F:®™êëÜqÛmié{Y&¸Ú–VôIÎ±Å=Ö,âŠ\o³Ä9kdëÔ6r"È"‚6ÖáëL	ç&C}ËY6H’+	 ·¹¾Èàû²$.	€ÛQ¸7                            D”ÁÓgÏ/…©ä:÷yıs½¿WŞ[ú·È õ¹û9ÇH$ƒ©„=õı\RïıÎØï-ÄÁÜ{cß—÷HÒ3èµŞ—¾öd0|ıçÍ§;Æ~·¼¿¶È`»A›ü¯}xÎà¡x¬¶2"ƒí{	d h˜h¬gĞÎ¹fiìoNéä›/èõ’? VYM d@ @d  y––.YòÙ{oj	êÔÜ€9ƒ˜KG{sK–›N-1½f¿€'Ç&‰Û@SÆc«…–¾§gÙh}ŞæÒşìÒ÷ èôÖÿo-›Îr,%àDÃDíÒÏ-d0•øÅ&j—Œn!ÃDÀæ¦ö&LÍ\s#2È1g0µ÷`nÊÀj"«‰@  Á2x÷áã¥ B ƒ•e°t¿Á-e0àÛ÷÷d8á{ËëšÉÜµ‡röÒ@&¦êkHÌ%ıB("øùë÷_D¯{Ë«·Zhn£ØØë5›Ë–N>?öxf:ÿgMrgø÷¯½şÇêkªAŒ½"ì¼¦–ƒN­šº=õÔ{S+–ÖÜ{Pg–óŸµ'SÇÛ6`^¿}ÿÙP—K¢Ûûÿ6–dëØ"óúúïå®TÃD‘æ†şùË×{²\T{VÎkZèKe0õó{Ê Sc`IË0Úÿa,Şáëáº+É¶$ÿºÇ»çÿa,É¶"¸Ul½ú:äª©øBõVA
+EYB-®áë[m6»Fsµ\"ƒ­†‰"$¢ÇôÛúZÿ"Æ\'²rİÕÿ—º—vË$[b+ñÔ=–ÇwJ¢!e¹GPË wÒ£%„V\Æ˜×›/È$ƒ6q³D“A›hÛ¸£4ÂêÆÖÔ0LäQ‚°ÃD––¶ˆQ“A+.+`ò»=–/_M¶`£6dŠ†øk¢Û¨±Ùg°ó>ƒèÈµ¼¢·d³íâ/2h‡YÊ«sjŸœ`rä!‡ì˜šGpû‰i!dìÕ€È`#)Ü"ÉOM
+Oİ€n.¹Oımw0È€µö{ÉÿÚ×±ßÛË0µ§ A)ì% È€‚I`É>‚k†‘®&"€È  È€ €È  È€rì%˜»õÒ=æ 2 ƒ¤ËL—l:›[šzí¦5 d@Aw_óş’‡Û8Ö AÂa¢­€È èƒŞ£-{Ç–ìd&€Èà„CFz        Áùd0·Ñjéªškvím•ÎÒÛY\óxÎ5ÎÙ±Z¡Ed¨g0w/%|l~êwæşŞ‘Öõ/Ù÷Çs®qÎ¶ŒuîÿĞ“Î‘îµæÿ%cc‹’Ëà¡|œzšXû;sŸí±’=>ô‰lk³-c½æÿ4õ„¹ìç}ê¼L‰sNº[dpp<ä¦o×~vÔ¡„µÏ¹Ö9Û2V2X&ƒ¥õ?cc‹0gğG>®ùÉ£¬ñxÎ5ÎÙ–±.í9>4Ö#Ë`iˆŞØ"«‰€Ín)r„9ƒ%Â=Bc‹È Xm~V‘ èŞÛoğ÷Î+È€tñÓO(N!/çİbÍ~¦X5"È€ô±²hlÅÉÒ÷¶Z¦™)Vêd@*í!–F•A–XÉ€È@wöĞK—¼·ÕšıL±&"2 Öª$Èd@8ñ„¾^  2 cÀKîMsËöÏ» à_ë=`néçÖ1/IôK&“·æİ‡—uÈà„DLk=CbìöÄ[Èà±È"Èàç¯ß—oßÜAd@'AI e°ô©V[É`G`^ó¤®­…P¤àú 28™J(Dİ‰üØçl=g°ôöÊKÿ¿{ŠáõÛ÷—CEd@'’âîØZƒ>ùzÏğ½óHdpBêdğâå+‰àdZÃù'2 ƒ“Ë`x%ƒsÉ`^ûıi„¬¤’Áívßjwq½‚Èğà~‹4Ê±&2Û:$ƒÛÎ!ì-sEûçv¥AHhî'‚¹ÕC·ZJêüï³R«¬Ø#2½¢È1Ù¿gp«[QÔ2pî·“@=A_;AØÖáíçn1LdÇñ~+µŠL “AxHçMZÅvC¯Ã\ÜØ’]2XAX¶uè˜ ¿¦jæ~È \åu,€u®§º·Md àä2XÒã&2 `è•È €¡×dpdT0 Gd­I @d  d@ @d€k(÷J¹Ç 2  Idğ_$!é]î¾á    IEND®B`‚‰PNG
+
+   IHDR   V   ×   €º¦Š  8IDATxÚí×1ŠÂ@€a{ÖnëT–ëU¬=Çñ Ş@ë=€¥µğY^`ÂL“…ïƒGÌØıLf6   >Å|±lÇF‚¨›í®›ëíŞÏşpìFÜÂ¨1š&ş³{ÃƒæëÂNÛ¬Ö]¸x¾š~‡ß›6Åm¿úÏ?ÿ-ìÄ£ Â¦O?Öóã@ÔÂ];<kóĞJM›óïåéS¥Â‚°ÿxûR                                                     xóÅ²u
+¢n¶»n®·{?iMÜÂ¨ûÃñaÒº¸ÂÆN¶rØ˜fµ~x
++ìû†˜ù[)îXXQ+íÚx¶ò!?_]^xûR      x¹?èƒa<ò    IEND®B`‚‰PNG
+
+   IHDR   @      ¦çy)   ıIDATxÚc`£ pó
+şÇ…IÑKŠ1v“âŠ<“Æn=ƒãIóÖ‚1!ÇƒôÔhdµøäp™ãÓKUÏƒ,Cö8ºpÅ0²ã‘Õb'ä%C§[  {Y_  «û/a Æèæ“° ] Ú 6ˆ^/ w:Ÿ˜@D bbpĞ ,@‡YŠÌ&  ıè©–Œ‰	 dµØÄh`–Á’;©1H®4`ó z9@lM@i
+Ğ €%ÿM{N`¥IÍJÈ¥8!ıšĞ#” ºH	 \íº ¾­õãRO·–à(#  ¾8=€qù÷i    IEND®B`‚‰PNG
+
+   IHDR   +   +   á]qÀ   IDATxÚíÁ   Â ÷Om      À¥ 
+)ªE    IEND®B`‚‰PNG
+
+   IHDR  ƒ     ˆ»o  ¶IDATxÚíİAÔ:·ÀqæWwp‘]‚âbÌàí é²–ÂØ»¬OA²dülÇ©®TS?KuuººuÚurş¶ãT=»\.Ï  N  ü)ƒ¿şşç’xV´t,ÿYíùå±ÚßÒ4M»wëÕ·3¶'É V¼{Å½'‚‘çkš¦İS­Ám«NÍ<¨½©F:¯ì¸–jÏ×4M‹$ƒÖ`øágkW›¬=_Jjš6“rf°õ@íg[¯išvOÔêO«æ=´4MÓ´s42Ğ4MÓÈ@Ó4MÛQ­{¶¯ı-×4M;º­şì"ƒµB=ZÜ×®Økš¦%2xÂÌ`ëñÑ«ùš¦ifÉ`m¶phš¦‘Aôî*Şr¼ìôŞlš¦i÷ÁÙjĞ]vİjÄ¯økš¦M,MÓ44MÓ42Ğ4MÓÈ@Ó4M#MÓ44MÓ´GAëkÜã{Ò^kš¦¶Œ~¸Mù[Ÿd¦_¤¤if2 2Ğî+Z Ô–‡f”Á,…Œ42×öå®ËDg™˜)î×ßrãä2pR‘ä8©Èà´'ü,q“^³m+%2 2 ƒ>Ïà,úîÃçË×oß»D’ÁZ¼Qd°¥_#äÃ5y0Kœd@»Êà3ƒÿùßÿû}r-üøù«Êrr-Ï‹Â,±ÎØ¯3Ä;S¿æâzõúm“HypF®ñÖ™Á,BhÉ`IÆŸ¾\j'Y´‚•âmÅåÄJ}Úë×hE`–<X‹3R¿æ?åCûË7ïÇ¼<V´'•ÁY®´ŠW>š‰(ƒò¤Zb]¾(ƒå„OKı)ÖZÌe¼Ñ
+l+ÎhıºÄ²¼ş9KœI^¹Ìabœaİ­LÚt2å£¬Td#Æ›âL1¶ú9J¿¦˜ZıúüÅ¿ád÷môœÍ)@Ûé]/"ƒ+[^Rg.'~ş8Räq¦+b¼å:q­0ô’÷ÈxS._ó™W´B÷mÄ>¹æE×_3JyY[&,d°A³$h9Ån‹cm=8OâH2Hñ$äy-Î2Ö4 ˆz‹n¿ô–/æ"HÇr!„‰±U"®út¤o#Êkm‡QùX±_ï»üúK.„$‰ôœ´”¸üŞî7‘Áq…€È`f”±Îw¤YU’Am›n­?É`£¢Vò‹Dy\­ãÑâ¬õõÑ'ÿ,}:W¤~İºö£è¯Ë ½ÆµMµúEdP»uôZÆé¦£^œ[£OÇn8Lq•°Ï/ƒôZç›ZyMg="¢F~)ÎhñÎÒ§#1a?Òˆ?Qî ¬ål œ2   2 €dP¾OÑÚûEx_#‰€î(ƒŞg)—_É  N ƒ^‘oÉà¨Y‚D@d`f  'º€Ü*ìùèDd  v‘    Ì'ƒÚZk‡Pïø×$
+ 2¸Ö¶…¶~Öº' àD3ƒ­Çk7¥‘ œ`™è–! ˜`™¨vÏ@ïx”å"‰€v¼él¯ãd  ¶–’  À×¶Ük°åwÈ  ‚ËàÚ5ÿµÏ?  ˜lkië]J¯¹plf  “^3Ø:Ê_;ff  ¿Eí£.×Š}ïwÈ  NtŸA¤»É  ØZJ ŠTËÉ€ ÔZúÿ$
+ 2 ‰€È€  2 2@âİ‡Ï—¯ß¾wÑO˜5_É`P
+ûêõÛËÇO_.KÌ?~şúƒH±®õ«Ü;¿¦<­åj-_É`ƒz;S!ˆV`_¾y?E¿¦X!$),ñE‹3WM^‹Ö,v¦~Íóu$V2”AêØ¼sóB°ü|Ö»=Şóò}´×¿Ö¯yßF.°eáŠ\`Óëµ_ËxS®.¤ïÉàÊ›Î–NÌ;vyœ
+AbÆA„xSÌe¿F^*Èãk.®Ô§QePŠ+/²‘û5õgÔs+1?Ïjyàí(e¿àéäO¤cÏ_ü{‰>"ˆ$­ÚòÀÒ‡)îÈËy.¤¸#Š+ÏÑè‚¼À¦X£òlÔ>ÍëÖB-Éà‰2H'~ÙÑ‘ QW:¥¸æKXË±¼xE¼SÆíõ¯ƒ¨¹:£¸f–Ao¹˜6Ê fØh"È_ì|Æi¹(_.‹TÄe­V¼Ñl>0˜AZe¿FœÎçZ¿Öò€ZídÊ‹C”,³ö¢—É{äúq>¢N´âŒTòx£¶SŒsµ7ãŠ”§ky0›Ês6¶ÖÉ-òKëE2½í],¯%D*X­QwÔ";²<1oË™X”şÍó böf†k}HƒËD­ÂŸ#Ma{…v†¥ÈÅk¦8k3šh¯{-oóA‹<½OŒd°akiÔ“©uÁÚsfø"Ç:cœ3å­<½oŒdàÃm €È  È€ àHüõ÷?— ÀË |\ûA ,ƒÚóÉ  N¼LD `fğ‡$È  ì&r È€ €È  Î)ƒÚškÛhïø×$
+ 2¸Öîhı¬<N pÂ™ÁÖãGİ„&Q ÁÎËD· ÀËDko7Q²\$Q Á»‰n±dD `k©­¥ @d  Ó_3Ør¯Á–ß! .ƒk×ü[]3 €I·–Ö
+{o”ß;nf  “^3Ø:Ê_;ff  ¿EëóÖ>çÀÌ  à>ƒHw“ 2°µ”  2 2 ğ`¤ZNd àÁepd  d@‘y÷áóåë·ï]$?fÈ×ågúˆBÉ`¦»Äšøñó×ÿ#Z¬ÄõØöÕë·——oŞ_>~úòé˜i E"ƒY
+l~r•1/q.Ç—çDŠµÕ·3‰+z]-D•AM)æ¨ıšr"Z®^3Ğ"ƒAÔ’ /X‘¶Œwyœ^üòXô“K!Ø§ÀF•æñ&’¸"õokq@`GZd°ášAyr¥‚š::Òˆ«”A~<Åå$k‰+ÚI6ÓrF­ÀæËDQ…Pq–XŠ6KÑ—ßÖ/d°Aùè:¹½éàãóÿ^Êç—'Ù‘E7ø©OÓ±ˆ£îò‹ºô’X^ûÚRaôò6ål´\­ålÊÓÈ3Ä¼vµ–ŠÉ`£Ò¾$kGƒ|*=ºæ^‡{ş#kïµ"m›Ç¼œdeçl„\½&okÏ;â(óv‰#É6j®–²Zb­­Á”öŸAk#¨£f5[‹@´,/)¶ˆ2ÈE0“jy›çÂ‘3ğV¼QsµU.42¸Êµ·£O®üšEÎhÁ¸wü½“jmqt_×D°"®Á—³‚hÛJ·æíÑñ¯É âŞšZBõŞD­6²ª­Ã½ö:ÓøÑ"Pë÷(£Ù­â=JZ‘rõly›Ç-W[3ìV\d0ĞÊĞÚ¾åf§Ûˆı;zrE’–\İ?o£öomÖBO¼é,ê—wÄœ³(g,½\ ƒ»‰Œ¬Ğº¡'jNÈYŒæ*x×R  2  2  ¸¥şúûŸ?¬¿<.^ûÖsËcéûÖój— àN2(vM
+=ŒşşÚ13 8xfĞúº·z32 €–‰ò¢¼—z…ß2 LvÍ u=`íšÁÈß" °›ˆ €È  È€  ®öZ×' ˜lfĞÛ†ÚÚEt¤D$
+ 2¸³¶Ş«@ 0™®•  À	¯´®!´îU°L v=;ú‚³D@¶–J d@d €v¹€<rßÁÚg ÜséH¢  ƒÉ`íğè;’ œpf°õø;‹$
+ 2¸Ã2Ñ-B 0Á2Që-(zoM1òÁ8d  î&ºÅ’ €­¥d  d@ pŠe¢‘]AGl%% dpà5ƒš ”Aúÿ$
+ 2ØyfP“ ûğõÛ÷ËÂ«×o//ß¼ÿXÅjf]ï>|¾¤N¬éÅ>S¬‘â]‹u9¹"Çúãç¯ß,?~úò›£W/Ö<N±îkÈe¢µ¸9JéD*‰X`{±F)X)ÖYâíÅ©¸ÄšF„©@s+ÖZœi4+Ö}bµ›h@KgÕ:7Hv-ÖHñ¦$\‹7BmÅ­¸®Åšf0ù(ñù‹/QcM#Üb©_k±’Á –]
+SêÜtÒ§‚eY£k:i	¦Œ·­D)°­X£^¬éx.İågQcMkÜ‘âíÅZÆ;[¬d°ÒòbTªó‚eÉ(Å[‹5eE(½xË5Î¶v} bq-û5ï»HÅj-"Æ›Î¡ÚŒ5Úù•®jƒ©ü»‹z÷¬ßò;{Ê ·$”ƒ(2hĞ|º©”ñFÆ%ÎµX—¯QcÍ‹VÄxÓ9T›]G‹·\êõûİdpíûî:º‡Z'{¤»VD£®V¼ÑlŠ+jqmõamı8j¬QãíÅ-ŞÚu¸µxùp›µ»{ÇAOQ¦†½"ZN	£™
+lÔâº–yìÑcoY`gŠ·•Ÿy¼‡|ÁÚ(íØ=„02BT¼Öd­ÈæûŸ£^[ñF,®½X#’¯mGu¶xGc½Ë}kwo¹ùˆ™ÁZGF*^½x#Oak±D+°Qu†x×–3ôíş±rÓÙ->ùmë~tñ7J‘U\Å{ö;“h½…õe AÅ+^2˜5^2 ƒëÚ³½Ñ›xÅ{¶¾%ƒÁkN& ŞÂÚ' D@7•Aïmª¯Ù}D 0™z7µD±åó’É  &–Áè×£f	 D@÷¼fĞ“…e" °›Èn"  2  2  8‡®ùÈËÖß¸÷µ‰€vø<ƒkß¶š à„3ƒ­ÇÚU$Q ÁÎËD· ÀËDµû
+zÇ£,I dpÇ½¼Õq2  [KÉ  È€ `Šk[î5Øò;d  Áepíšï3\3 €	·–¶>ÌæšÇf 0é5ƒ­£üµcf 0ñÛQÔ>Òr­Ø÷~‡ àD÷Dºë8ï‰àìl•ÀCm-% d@d €È€  2 2 @d@ È€È    2  d@d €È€  2 2 @d@ È€È    2  d@d €È€  2 ƒ^“( ÎN9~’şúûŸK¢W\×~>ò÷Ò±Ñ¿EqÈ_×µçé/`2ô
+vïûµ¢ŞúÚïˆˆÁÚ±Ú÷éA ÍZ£÷Ñ¯-Œşí[A¢ì33(‹ÿÖ¯ ‚Êà©xªöZ2’(ûÎÈ 8Ù2QmfĞZÎÙ²ŒTû›½e"3ƒ¹®´–ZÅŸ€Ifv    <±İã¾2¸Ï¶ÑÖu‘­¦½í¥½{Fïa X{î"ƒã·ŒŞS0òû#š˜AÀ­¢{Ë 7@dpÀ2ÑÚvÑ[È Wø	8Á2Q4!H”}¯ôî;X[‚r½ °›ˆ €È  È€ €È ş{^[¸õµ
+ d@AvŞ,Vû:zƒÙ–Ğ È€’AYàGŸ»å¦µ5ym 2 ƒƒ—‰FŞ‚bä³
+È  ƒC[úÿ$ÊÓ—‰F–"ËD     Á½dğîÃgkĞ7¼ß`tMm[é=/ËÁƒË`)_¿}W®¸ùkä]J×ŠúÚØÜãâñl9@\ú•v’ÁŸ¿aÃH~mëèÈgŒn]»¯áVE`– .ıJ;ÉàÕë·—¼”@{4oìµd´äÀË7ï§ÈâÒ¯d°£–B’!‡Æo<ù¨Ê‘Ï4Y&ºµR$!DÎâÚ§O?~úrêA!lÁ’Ë‹ågDp~òXˆœe¬e¼ÑbíØ(}›d¡Ì^È` -/t:¹–<%êrŒOyD|ık2H1§ÇÑbmØçX.‚4;Ì…y^ÁÉE›ÿù‹'nbù^±<?© ,,¯yôP
+¡”YÄ8Óõƒ\´égGgùà/—S~<ïg28¹Ò®‡|ZKOßzºõø½ß„.ôùkyfĞšÍ¤nzåâq"?¿Êå¢£„P.×b(—‘Éàä"H2È§³ör_¿åtô&´Öæ{Ë Í£¿şµbº«4«M£\8.Ï¯ÚÏºH[Öd–áf®dĞhµQK:'Ç3m¸-ü©ÇóİBGÍóÇ¿şó9dîÖŠiÊéTp#Å˜FİµØóÿá¨Á`^zÿÏêt^Ü<	Ó	E·‘ÁZQß*=
+BşzGí{Å4RÁJ±ä×ŞjÇóAY„Á Á¥vA™¶‰ Ñç_{Ç[Åÿ^2È‹kù8rŞæÅ´F”eØ²È§"õü_“<ØÌ`k¢hû,•‘_û|D©ğŸåü_[R:Ã ‘G.¥œlS¢°µ3ƒ³É@Ó4mp082hxH  “ÿ>å›Æ··    IEND®B`‚{
+  "itemName" : "t800chest",
+  "price" : 5000,
+  "inventoryIcon" : "icons.png:chest",
+  "maxStack" : 1,
+  "rarity" : "Legendary",
+  "category" : "chestwear",
+  "description" : "Chassi torÃ¡cico de titÃ¢nio escuro do Exterminador T-800 da FederaÃ§Ã£o GalÃ¡ctica.",
+  "shortdescription" : "Chassi Exterminador T-800",
+  "tooltipKind" : "armor",
+  "maleFrames" : {
+    "body" : "chestm.png",
+    "backSleeve" : "bsleeve.png",
+    "frontSleeve" : "fsleeve.png"
+  },
+  "femaleFrames" : {
+    "body" : "chestf.png",
+    "backSleeve" : "bsleeve.png",
+    "frontSleeve" : "fsleeve.png"
+  }
+}
+{
+  "itemName" : "t800head",
+  "price" : 5000,
+  "inventoryIcon" : "icons.png:head",
+  "maxStack" : 1,
+  "rarity" : "Legendary",
+  "category" : "headwear",
+  "description" : "CrÃ¢nio metÃ¡lico de endoesqueleto Exterminador T-800 da FederaÃ§Ã£o GalÃ¡ctica com sensores Ã³pticos carmesim.",
+  "shortdescription" : "CrÃ¢nio Exterminador T-800",
+  "tooltipKind" : "armor",
+  "maleFrames" : "head.png",
+  "femaleFrames" : "head.png",
+  "mask" : "mask.png"
+}
+{
+  "itemName" : "t800legs",
+  "price" : 5000,
+  "inventoryIcon" : "icons.png:pants",
+  "maxStack" : 1,
+  "rarity" : "Legendary",
+  "category" : "legwear",
+  "description" : "Pernas hidrÃ¡ulicas blindadas de aÃ§o escovado do Exterminador T-800 da FederaÃ§Ã£o GalÃ¡ctica.",
+  "shortdescription" : "Pernas Exterminador T-800",
+  "tooltipKind" : "armor",
+  "maleFrames" : "pants.png",
+  "femaleFrames" : "pants.png"
+}
+{
   "materialItems" : { "cooldown" : 0 } // tile prediction makes a cooldown pointless
 }‰PNG
 
@@ -40498,256 +40611,298 @@ ls~Â²‚°‚0aÛÂÁ<,,Œ%lM‰0Ï*Ó#€„ì7AˆE×ÍD##3—`!ƒ@ÌD8,›òÏÏŒ,I| #æ\…°™!ôï
     "spreadMaxValue" : 1.0
   }
 }
-{ "animatedParts" : { "parts" : { "body" : { "properties" : { "fullbright" : true } } } } }{
-  "animatedParts" : {
-    "stateTypes" : {
-      "body" : {
-        "priority" : 0,
-        "default" : "fly",
-        "states" : {
-          "fly" : {
-            "frames" : 2,
-            "cycle" : 0.35,
-            "mode" : "loop"
-          }
-        }
-      }
-    },
-    "parts" : {
-      "body" : {
-        "properties" : {
-          "centered" : true,
-          "zLevel" : 5
-        },
-        "partStates" : {
-          "body" : {
-            "fly" : {
-              "properties" : {
-                "image" : "/monsters/spacebound/federationpatrolcar/patrolcar.png:siren.<frame>"
-              }
-            }
-          }
-        }
-      }
-    }
-  },
-  "lights" : {
-    "sirenLight" : {
-      "active" : true,
-      "position" : [0, 1.5],
-      "color" : [80, 140, 255]
-    }
-  }
-}
-require "/scripts/vec2.lua"
-
--- FacÃ§Ã£o exclusiva da PolÃ­cia da FederaÃ§Ã£o GalÃ¡ctica (team = 99):
--- Ataca jogadores procurados E monstros selvagens da natureza (team 0/1), nunca ataca outros policiais!
-local POLICE_TEAM = { type = "enemy", team = 99 }
-
-function init()
-  self.stars = config.getParameter("wantedStars", 1)
-  self.targetId = config.getParameter("targetPlayerId")
-  self.phase = "approach" -- approach -> deploy -> support -> leave
-  self.timer = 0
-  self.sirenTick = 0
-  self.fireCd = 1.0
-  self.deployed = false
-  self.lifeTime = 0
-  monster.setDamageTeam(POLICE_TEAM)
-  monster.setAggressive(true)
-  animator.setAnimationState("body", "fly")
-  message.setHandler("spacebound_despawnPolice", function()
-    self.phase = "leave"
-    self.lifeTime = math.max(self.lifeTime, 22)
-    monster.setDropPool(nil)
-  end)
-end
-
-function findTargetPos()
-  -- Prioriza o jogador procurado alvo (ou qualquer jogador com wantedStars > 0!)
-  if self.targetId and world.entityExists(self.targetId) then
-    local st = tonumber(world.entityStatusProperty(self.targetId, "spacebound_wantedStars")) or 0
-    if st > 0 then
-      return world.entityPosition(self.targetId), true
-    end
-  end
-  local players = world.entityQuery(mcontroller.position(), 85, { includedTypes = { "player" }, order = "nearest" })
-  for _, pid in ipairs(players) do
-    local st = tonumber(world.entityStatusProperty(pid, "spacebound_wantedStars")) or 0
-    if st > 0 then
-      self.targetId = pid
-      return world.entityPosition(pid), true
-    end
-  end
-  -- Se ninguÃ©m mais estÃ¡ procurado (despistado!), mas foi invocado via Admin Panel, aproxima do jogador prÃ³ximo para deploy uma vez
-  if not self.deployed and #players > 0 and config.getParameter("adminSpawned", false) then
-    self.targetId = players[1]
-    return world.entityPosition(players[1]), true
-  end
-  return nil, false
-end
-
-function deployFederationSquad(pos, targetPos)
-  if self.deployed then return end
-  self.deployed = true
-  local lvl = math.max(1, math.min(6, self.stars + 1))
-  local soldierCount = (self.stars >= 5) and 3 or ((self.stars >= 3) and 3 or 2)
-
-  for i = 1, soldierCount do
-    local offX = (i - (soldierCount + 1) / 2) * 2.6
-    local dropPos = { pos[1] + offX, pos[2] - 2.2 }
-    world.spawnNpc(dropPos, "human", "federationsoldier", lvl, nil, {
-      damageTeam = 99,
-      damageTeamType = "enemy"
-    })
-  end
-
-  -- 3+ estrelas: Drones Policiais da FederaÃ§Ã£o (facÃ§Ã£o policial team 99, separada da natureza!)
-  if self.stars >= 3 then
-    world.spawnMonster("peacekeeperdrone", { pos[1] - 3, pos[2] - 1 }, {
-      level = lvl, aggressive = true, damageTeam = 99, damageTeamType = "enemy"
-    })
-  end
-  if self.stars >= 4 then
-    world.spawnMonster("peacekeeperdrone", { pos[1] + 3, pos[2] - 1 }, {
-      level = lvl, aggressive = true, damageTeam = 99, damageTeamType = "enemy"
-    })
-  end
-
-  -- 5 estrelas (MÃXIMO): Drones Pesados + RobÃ´s de Batalha (Bobot) na facÃ§Ã£o policial team 99!
-  if self.stars >= 5 then
-    world.spawnMonster("heavydrone", { pos[1], pos[2] + 2 }, {
-      level = lvl + 1, aggressive = true, damageTeam = 99, damageTeamType = "enemy"
-    })
-    world.spawnMonster("bobot", { pos[1] - 2, pos[2] - 2 }, {
-      level = lvl + 1, aggressive = true, damageTeam = 99, damageTeamType = "enemy"
-    })
-  end
-  sb.logInfo("[SpaceBound Police] Carro Voador desembarcou %s soldados (estrelas=%s, team=99)", tostring(soldierCount), tostring(self.stars))
-end
-
-function update(dt)
-  self.lifeTime = self.lifeTime + dt
-  self.sirenTick = self.sirenTick + dt
-  -- Alterna luz azul e vermelha da sirene no carro voador!
-  if math.floor(self.sirenTick * 6) % 2 == 0 then
-    animator.setLightColor("sirenLight", { 50, 130, 255 })
-  else
-    animator.setLightColor("sirenLight", { 255, 55, 55 })
-  end
-
-  local pos = mcontroller.position()
-  local targetPos, hasWanted = findTargetPos()
-
-  if not targetPos or not hasWanted or self.lifeTime > 38 then
-    mcontroller.setVelocity({ 10, 26 })
-    if self.lifeTime > 42 or (not hasWanted and self.lifeTime > 4) then
-      monster.setDropPool(nil)
-      status.setResource("health", 0)
-    end
-    return
-  end
-
-  if self.phase == "approach" then
-    local hoverGoal = { targetPos[1] + ((pos[1] < targetPos[1]) and -5 or 5), targetPos[2] + 7.5 }
-    local toGoal = vec2.sub(hoverGoal, pos)
-    local dist = vec2.mag(toGoal)
-    if dist < 2.6 or self.lifeTime > 6.5 then
-      self.phase = "deploy"
-      self.timer = 1.6
-      mcontroller.setVelocity({ 0, 0 })
-      deployFederationSquad(pos, targetPos)
-    else
-      local speed = math.min(28, dist * 3.4)
-      mcontroller.setVelocity(vec2.mul(vec2.norm(toGoal), speed))
-      mcontroller.controlFace(toGoal[1] >= 0 and 1 or -1)
-    end
-
-  elseif self.phase == "deploy" then
-    self.timer = self.timer - dt
-    mcontroller.setVelocity({ 0, math.sin(self.lifeTime * 5) * 1.2 })
-    if self.timer <= 0 then
-      self.phase = (self.stars >= 3) and "support" or "leave"
-      self.timer = 12.0
-    end
-
-  elseif self.phase == "support" then
-    self.timer = self.timer - dt
-    local orbitGoal = { targetPos[1] + math.sin(self.lifeTime * 1.3) * 10, targetPos[2] + 9 }
-    local toGoal = vec2.sub(orbitGoal, pos)
-    mcontroller.setVelocity(vec2.mul(vec2.norm(toGoal), math.min(18, vec2.mag(toGoal) * 2)))
-    mcontroller.controlFace((targetPos[1] >= pos[1]) and 1 or -1)
-
-    self.fireCd = self.fireCd - dt
-    if self.fireCd <= 0 then
-      self.fireCd = (self.stars >= 5) and 1.1 or 1.8
-      local aim = vec2.norm(vec2.sub(targetPos, pos))
-      world.spawnProjectile("blueplasmabullet", { pos[1], pos[2] - 1.2 }, entity.id(), aim, false, {
-        power = 6 + self.stars * 2,
-        speed = 48
-      })
-    end
-    if self.timer <= 0 then
-      self.phase = "leave"
-    end
-
-  else
-    -- Decola de volta para o cÃ©u
-    mcontroller.setVelocity({ 18, 28 })
-    if self.lifeTime > 24 then
-      monster.setDropPool(nil)
-      status.setResource("health", 0)
-    end
-  end
-end
-
-function shouldDie()
-  return status.resource("health") <= 0
-end
-{
-  "type" : "federationpatrolcar",
-  "shortdescription" : "Carro Voador da FederaÃ§Ã£o",
-  "description" : "Viatura aÃ©rea da PolÃ­cia da FederaÃ§Ã£o GalÃ¡ctica equipada com desembarque tÃ¡tico de soldados.",
-  "categories" : [ "federationpatrolcar" ],
-  "parts" : [ "body" ],
-  "animation" : "federationpatrolcar.animation",
-  "dropPools" : [],
-
-  "baseParameters" : {
-    "scripts" : [ "/monsters/spacebound/federationpatrolcar/federationpatrolcar.lua" ],
-    "renderLayer" : "foregroundEntity",
-    "metaBoundBox" : [-4, -2, 4, 2],
-    "scale" : 1.0,
-    "movementSettings" : {
-      "collisionEnabled" : false,
-      "gravityEnabled" : false,
-      "airFriction" : 0.0,
-      "mass" : 2.0,
-      "collisionPoly" : [ [-3.5, -1.5], [3.5, -1.5], [3.5, 1.5], [-3.5, 1.5] ]
-    },
-    "statusSettings" : {
-      "stats" : {
-        "maxHealth" : { "baseValue" : 350.0 },
-        "protection" : { "baseValue" : 35.0 },
-        "knockbackThreshold" : { "baseValue" : 1000.0 }
-      }
-    }
-  }
-}
-{
-  "frameGrid" : {
-    "size" : [64, 32],
-    "dimensions" : [2, 1],
-    "names" : [ [ "siren.1", "siren.2" ] ]
-  }
-}
 ‰PNG
 
-   IHDR   €       Ú"p%   sRGB ®Îé   gAMA  ±üa   	pHYs  Ã  ÃÇo¨d  IDATx^í™±J41F}	ÁÚÎNDaqm”éÅ^ğ5¶±PllÄWñ1|ßÀÎB¬ÔjWVÈÉMÌLÖ;“äÀ©œ/¹_„ße¥PX6ã³éD’ßæÈkUM$ùí àe»d6xÙ.™í=¼àñùtfsm}Û*×:ìWûVUVù ÷ÊX„ı’~ Ë/ ¯0‡`ãğzæ3§pºµç”—ßÛ°¹<³¹sr· /Û¦y@\r-8—dè¸<8jØÇşÎà#pÉ¬OÎ¡ç
-‘ì’YÎ¡F=ĞèşÓêîÍ‡Uóò™qÙ·ğõ—4ÁÕÅ­S[s¨Ñõ B³};€6Ì¡Ù¾õÏş Út0{„fÿ½¿9¨Kê³m–ûúdŸP¸$çôÙ6Ë}}²O0\ph²O(\oh²ÏŸùçXß5»°§DÖıë¿D-ë ^Şòû®Ö=Ì=ØÙ$÷şÙ@îı€ÃUvag“Üûg ¹÷ÿ¥şµ‘Ò¯À¹ì)‘{ÿÆÿ\Å”…)¿){J0Sö¥ü>¦ì)Â`*²§s©È"¦"{J0—Šì)Â`*²§s©È"¦"{J0—ŠìÄèñûyî×ÃêÌfısæb£5‡Ö¾DmµÖZûµ9Ô6ZshíKÔæ¨öÉ\l¸Ÿ$s]áú’ÌÅ†ûI2×n É\l¸Ÿ$s]áú’ÌÅ†ûI2W(
-M~ £ËKmÙ
-t    IEND®B`‚{
+   IHDR      0   ±"§¯  ÀIDATxÚíÛj1†û â…Öº-½ô¢ B©PÁBÑ[Ú—É†”Õ4É$39­Ùß‚ànv÷ß•uø'3µù=~2ÕG¶Â´×'ıE€0ê"Á6v}~¼¼ÌXê«ïóô—Ú½8›Ì¸üôy?J¯|ø=êÓG$1ÿcÄE)" ãøÏ?«|}ø=ëS‹Ïÿ”ı5à×7äbß÷íö×ìâ^¾z3¹Ãâ‡0Spc?ÏàK¬5[ùĞÏ¨…íúmâd~ŞR<‰å[ ¾ÍÕçtuûàuhÎù;—ÚÀ¡ú¤¿
+ô¾–PÅ>Ó²>é¯Ä É«ƒ›(ßÕÄW¾«~IrkL¹ş‡ú&Ô=üoJ@±Cs±y “İéä³5ómåÌxw~±¡÷İí:øÛÅ/uÖ«>}»–9¿RüŞL•& ß=¶qØu ôŒÀŒ¯7?ö#ô¾/@ào€æv); Vş×$ µõ“r[•{ÊĞîô,i,øzñ[<C™óÿßÓ÷÷†õ×_C@s8B$¤¾~RX7€”{Õ¹Ç^¿=¿K¢y-‡œ·‹È	øºñ{õÏÖµK:îüh; Knüåüšü.Æï`y%±‰t‹ÓÎ/øzñG  ÷Á±K>r~Í(öP:ö:5ş–$9È<¬Íï"ü‘È½Jú¶¾k¾>ü-ıÕ€ÜE”¾ ›ø½ë³Æ-ıÕ˜€|)ùÌØÍ÷ßSM|üïã«úŒù_ú!4ıÕ€ÌìÕÂ,¢ä¯	%¶TI|üïç‹úÔî¿êúl ‹—ÇÏïGì{d€$¶LB)|üïçíú”Í¥ÑõõÙr‹hb‚c^Ÿìîîİ×W×_öÃ|ò¿¹-®L@I|üïçíúô5—]ƒÿÕ×g¯?–³Nûœ·ŸÍ’5ğñ¿ÿ-ÈİÉİÿ%ùµÏ¬jå7¿ç_ë‡çlæ–şøúñ[Ô§l.»ƒĞänü%AÔÈoşÇÈ…È-Üšà€¿|íõI)9¯D.ÄÒG€¯_{}Ò_Š„a[«Oú£Á0Ã  Ã  Ófè^ÕÁG7
+ü-à7! ]/jø[À¯jè^İ·ZºWèFQŸ£Õ'; v@ì€À?ì	€€È/øÕ]ª1t¯jŸ˜GüÁ_‚ß„€Ğ¥ê§{•{(yèkŸ\ñ¿Äv]	İ«ººW)k1M¶Ø{ÄüRGúv! áu…”ã×  tÙÀ/‰ß€†ÖRÒ}JŠ,±²şKuYœr~M|jã£ËVB÷ªîU‰ĞÒg@["ê³~³ß‚¡KuxºWäüî·`¾… {ÕÆÿt¯È/şw}m€îºWäÿ»ºWè^åò{Xş7#!t¯Úú?Šî•ñ×¾—ûX|B–/‘¢>ûúßÔÔè
+)÷¿·îUˆ€r-Ÿ‹OÉÜn½>5èÊ5#¡áu…”ã¢{ÕJ®¥Tì·\?ZtßººWeñGÒª!×R;öÔç9hJDè^•Ã?”3¡kÇú#˜2ãPzìí?wR8_lş    IEND®B`‚‰PNG
+
+   IHDR      0   ±"§¯  ?IDATxÚíM‹1†çˆ/ë:.{öàEXAPğ²"xõÿÿƒ‘f‰1_İªôSv¦gú™¤Ry»ºg¶ëğèñ“SËvÀ°¦=>Y_8#> &ÃdÇçûÛ»“ikûÚŸõ¥D€Ï¯O¦İ~ütnµÇ	_'D|†„$Õÿ”p±¾	éø_¿›9¾>şÈøt…%Ôÿ’Œ‰õ%0Å5w ©÷}ış3;¸/_Ÿüfù1f	7õy†ï²¶¤ò±ÏhÅöûmüd>o-ÏeùÍhhrñé>·cÛüıSÌÿ„â“õUa}¡Ğğµd@K(µOÏød}:È};JÄ&²ôÈÃƒ¿U€ü×4	PìõÔ˜RÙÛt”úÛ–Ún·]¯N~3©Y(•3ííÍ»s‹½î§ëğçå×:Ÿ±¬eËó©ÖWm
+½f:ìw vÀ´/ßîÏ-özÈAğçäç(—A”d@½úßR€ÔÆOÉiÕÒ#ĞR¯®‹ÚZÁ×Ëïq%×ÿÿN7şö7ö­ÙÊ­ÅKuü”¨nêü3w®š€éØ«77ûšÇns·ÛA,q|İüÑ´æEIõ¿ßÿîö-ó»š?z‚CG?8İ#ÏÁ×Ëß‹ å.J§’€Rÿ[pÅÁ‡­ó»Š ÁG€ú
+ëk€ ùƒ¨}
+ NşèøÔ"@jã§ç¥ÜÔ¼H^¾„ø¬}šõ5H€ÜÔüšş¼|íñÉú*ü¾÷OÅC?n²íâé³sK½'—
+ÃŸƒ¯=>Y_ş(]\ÎıÇî>Ÿ[èBV©ÁŸƒ?ò©4÷_MüŒvP¨óvß-N‚?_{|Jì¿}O«ù]Äy„1ÎM°Ù¶E¥áëækO‰ıw¢Åü.âK¸]€;7…ÛâøsğµÇ'ëKƒüØv¨lğõñµÇ'ëK‘ƒ0l¶ød}a,0Ã0Ã0Ã´u¯Úğ©~â¦ëõùTM€?¿©Q÷ê_kU÷ŠºQÄ§´ø$""‚¿ïˆ	@€˜_øÍŒºT2ê^µ¾cş‡¿†ßE€¨K5®î•Ÿ­}«ë†ÿá×¼!Yw¢îUÛºWşß’2I¥Å#ñ?üZ·d"@âë
+)ç· ÿ9uÇàoá ¿“¢ê
+)ç§
+:æ
+EÖÈ€(+?Ç#@Lp›ºW52 µ×€˜_ø"ˆºTû¬{ÅüÂ~
+u©úğ©_¿«Q—ªŸºQğµñ‡ı8‘ºWõùëF•4æwßüæF]ª>|)u¯j•kñı»ay->ñ9†ßM€Ä×RÎ—R¸®f¹–j‹ÜÌñ£¡î[7_WH9_Jİ¨^åZj‹ÜŒñ£¥îÛ!¢îU]¾¤ºQ-Êµ´ö=ñ)cº
+u¯êñ÷rOèÖ¾'>eÌ¦Ì¸)=¶gû šñ˜
+Ğò    IEND®B`‚[
+  { "op" : "replace", "path" : "/shortdescription", "value" : "Drone CaÃ§ador HK" },
+  { "op" : "replace", "path" : "/description", "value" : "Drone caÃ§ador autÃ´nomo de blindagem escura da FederaÃ§Ã£o GalÃ¡ctica." },
+  { "op" : "replace", "path" : "/baseParameters/nametagColor", "value" : [225, 42, 64] }
+]
+{ "animatedParts" : { "parts" : { "body" : { "properties" : { "fullbright" : true } } } } }‰PNG
+
+   IHDR  ˆ   0   ’O‹‹  ŸIDATxÚíİ½%5†áshù°Á&+€H¸BB"È¹.›YÔ#YŞ*wÙm»«|Ş–¬†3gGß|ÏÚİÓ?^}ò¡Û…CøbÃ¾Ø 066|á‹_øbÀæmßÿøÓ»QcÇîFÈCøÂ¾ğ…¯ù€È'°O?{ıî?ÿòë±²(ù`_øÂ¾ğ2ùvçëoß¼ÅÎCøÂ¾ğ…¯ù€È°¼< ‹Ÿ†ğ…/|á_!ó‘`Ryòã(€öš+#*.ïù`_øÂ¾ğ2ù ¦•''ıwÚK9" ‹š†ğ…/|á_!óÑıÀ´ÃÎÒçŸXä|0„/|á_ø
+™ˆî–—%Ú¡â²@Ò×ZF`ÑóÁ¾ğ…/|á+d>3JùÛïş?¬¯m}ÿüÏÀ´B?Àt‚éYyÊ¯½²Wã	Ø®ù0Iá_øÂ¾Bæ3k(}\{İNÄ³¢œZ‘v öLù0Iá_øÂ¾Bæ³rX-”xµ×”Ã–#•3])ËY‘VhæÕ`Ïœ“¾ğ…/|á+d>«ˆÚç´ŞÙ×y8‚˜~À£
+c)Ñ¬¥÷‰|˜Àğ…/|á_AóY¹@,„µ#ˆˆù‰ ³ŠsGÊnöB#&0|á_øÂWğ|î8‚¨ıŠ¹åÈã]Ä<xí
+¢™%ZU ²H=ïK>L`øÂ¾ğ…¯ ù¬¼Š¹ç¢å¼ÄUç ¦ĞSQ´¯]¤;”†ù0á_øÂ¾6ÉD6`yy¬_;£DwèùÈù`_øÂ¾ğ2Ùµ”§§DùyåİĞgÈz•–†Œ|ä|0„/|á_ø
+™ˆÎõ–ÇR¢ò‡X{]zŸÙ{Z‰5`ä£çƒ!|á_øÂWÈ|@´˜ô¬Ä²(ÒãrfH*°T"é¤VòÑóé½¸«÷"¬+7Ÿ·Ü§ôì¦øÂ—W_^œµx¼z1&ıÁ×¥|XÚ€]}Ÿ²RyòyK‡‚g(}Ÿe‘¤IÀÈgÌ±¼-Ôª[†³ˆô_³}ys6s‹/|É‡Eà}ÀÊTşZiÅŸŞ£ö,Gë½Ÿ´åE²–ˆ|ô|®<B²å)DÖ§Õ>v‹)ib­½_øòäË›³–¿³w!Kğu)÷ ÓÊ“ïah{ÒŠt¸º6Ê×çÃR¢ÙÀvÉgÄ¯¾,÷=›ôÎÖ~ÅÜó9|áË›//ÎZ*áõ"¾$÷+`ùMµ½Œ¼(åakíÜ‚Záò¯‘Jt°èùDœ¸zßËã_øò¾@<[z^ âkó|X®–—"½wş*Ôº—ÑS ²$©DÚ^ÆL`;å3kâºº€Ûyˆ/|EpÖó„1|áki>,×+÷ò÷­HÚË=´I%*Ïƒ =ŸQWWjç õLv£ÎAñd#úƒ¯U¾¼8;;w×r"¾ğµ$ë€•%Ê£hÅƒÃk%’¾ÿÑÀvÌÇk¯gß¦_øzf_³¼à_Kóah¿ıˆ•÷\ªİU½¶—±¢@R‰Ò®š"Ÿ÷óñ8aõŞ÷mÆdGğµ“¯Ù^ğ…¯¥ù°´?ì|ô{kçhºc/CºL^»´|æw_ø"|á_Kò™½¥oÑ{ãŞÕ{f£J¤Vn)åòvíR÷üî=_k½ù¼¹|#ßgÀè¾ğ…/|9Êgåy-Okh½:Ì30Ë½,j=1µ·@–ïo$°óa’Â¾ğ…/|…Ìç®u­÷™ò¶@ìÉlDZŠ“^ßS ë÷W»‹;ù0á_øÂ¾‚çsçâĞz[O¿bnÍMºçQkZËÓ[ ¸Èç5çHá_øÂ¾âç³z¨-îj‹>oG­ÙÕÎ5¨ª÷^Geé¤÷ığ£›ÊS¾gËÃÉ‡	_øÂ¾ğ4O‹Ã–ÿïaX+–¥<=ã(À—_}ó2Ş~÷ÃËŸÇç¤CÖZzşŞV\äÃ†/|á_ø
+œÏêbÏs'=şŠYÛ¤Õş¬òhÒÎq¨îìªªQ¸-&)|á_øÂWÈ|@4ØŒò¤¥ï«gï"ÏR Ñ°5Åòõïço_¾Şÿ¼úÂ]>bşbşš˜ˆÆ¢·GpµDµIŸ³ì]Ì‚õ¬ù`(¯côÇ_¿Œc„/9Où`ˆù‹ùkb> ¬§\­%JÃZÚëk Z½í–†âøJGÈÒ_r6òÁóó×Ä|@´XÏ^IKéZï±ô²EÍC±|¡càKÎ&-ñ…/æ¯Íó‘`ù&¬jÙ‰hÇ|0„¯|¥4¾ğ…¯'ÈD1€k{;ìaíš†ğ…/|á_!ó‘?`Çz~B>¬‡«oéü§ù`_øÂ¾ğÑÀœK·“ÈO
+?>ÿ`{”WTæyû^1„/|á_øŠè`¥•ZñşÂ¾ğ…/|á+äD>±íñ†ğ…/|á‹-äD cÃ¾Øğ…/6¶|ûY^Èì†µ    IEND®B`‚‰PNG
+
+   IHDR  ˆ   0   ’O‹‹  ØIDATxÚíİ1NÃ0Ğ 1 @ ‰…0022±rÿ­¨CQ%í¸±¿O²@P@Šüô¤iz¸¹½;ZÓë ² ñ%|ñ%€&Â_Â_`"|ñ%|ñ%€&Â_Â_`"|ñ%|ñ%€Y€	_|	_|	``Â_Â_"€&|ñ%|ñ%`Â_Â_"€&|ñ%|ñ%RØ÷ÏïÿŠ}lêï¿ü˜`˜ğeñ%(ˆcŸ‡§ 
+_˜_|I‡qx¶p¬à…3,†)g*Ì ¾øi¬ N}mªàÍıœ3ˆb€`Â—Å—ì  aè¢‚(|`"|ñ%AœzŠ9åÌ£‚(˜&|Y|ÉÆ
+âØSÇ9gc®Kt¢`˜ğeñ%€Uvÿğx­Ş÷“ãÃ_|ñÅ_€uì´A_F×é{Ÿ_]#s|øâ‹/¾øâ°®€…6d_|ñÅ_|Ö°˜ÍÓó&r|Êø
+½h+÷w,¹n8õ&÷9ÛşákíùUÛYŠÇ¥/Æ´øRDÀvR‡·…ZkŸÇC‘¯=Äœ]³ÀòÅ—‚¸ÂJÙ<=n"Ç§üÄ©[<…J\ì»…¾>w‹©±Áz_|µ|±¶³”¿™[dí¾ÄâëÛ;`O‘§˜cî+:7ôæÎ†bÎù_|mí)æµœ¥¼©ÄÒ3ˆö_
+¢‚˜‚Xlpåş.‘/1½ ÎB‘/QALAŒ\Kœ‚È—‚X×YÎ;ŒñÅ—‚¨ ¦ F½cPÎ°+ub‰w6²øj¥ ®ålîÚİ˜ëùâKATã«Ú«)Kş_|õ8¿Ö|…4_|)ˆvşXßÇ§Å•{ß·k;û‡¯½şV»òÅ—‚`|ñÅ__|mØØ«³Rş³*uSew³y2õv|)¾øâ‹/¾ ‹¼1iÌµ©¯0Ì ã‹/‹/¾6XçJã’Û´òfç½ár|0¾øâ‹/¾ +Zco«Qû)æ˜MtúŞy:ãc€ñÅ_|ñØâ{NÅŞ …3ˆ—›(´Çñ1Àøâ‹/¾ø¬h9Lù~­‚(b€ñ%|ñ%€.ˆ9ï;ÙÊSÌ"_Â_˜˜ğÅ—ğÅ— f&|ñ%|ñ%€˜ğÅ—ğÅ—`€	_|	_|‰ ˜ğÅ—ğÅ—`€	_|	_|‰ ˜ğÅ—ğeñ%€&|ñ%|Y|	`€	_|	_ñ%€&|ñ%Â_`Â_"|ñ%«çÕKĞê8+«    IEND®B`‚‰PNG
+
+   IHDR  ˆ   0   ’O‹‹  lIDATxÚíİİmƒ0P&èc;BGè®Ãu*"j_ÛÂÏ‘¢F	ĞÊÊå~€K†                        à–Æ¯ïq~Ô.ÛºıÇŸ  \  ¦GË	ˆ  ÄåÙÂTÀ‹–YÃ–3•  œ, æ^Ë¼Òz¹€	 À…â2FgD €b´\Íz" À…bêÒñš3ˆ¯å‚¤          @¯¢ÚZ»–õjîS½g.0êl›õJsõè¬q-ouDÓ¬ıŠLu¶}@Ü"Àp³Æ•ú™jd¹&Rº	}ôzn[©õ¢»hh¨³rµüNu q¥ VÛ¸j¶5¡Ömi`¨³rÕ˜¹ÄÀé×Úmid¨³ö€X
+„ê
+@ãªn\Ï8uvlåjF@ º1äæ ­iv[ÍAlù;AÕÍİ­™§ /i’{¯ê NÜ°ÖŞ÷M³õ  °ÏTn¾EÍú¹çÌ  n£ĞW[¿í €“ÄRh,…A àæá° Ÿ¹D ÀEb.ÜE¡ÏD €NÃaËû" ÀMâšït‰  €—û}ÿ§‡‘øïçíc4>pZ5
+ îTç+BP~lŒGš>P<>Æ`ã4(ãÃ‘ágúì	?q84F ;!;ÖrH4F¨Ïóp€¨O  èş(À(ä™ÿ„úR_¨/õE—6ßNÂ¤Óôø,ï©iâ<êK}¡¾Ô]|ˆ–£b„úR_¨/õØúõ  Çúãìõ=£µ    IEND®B`‚‰PNG
+
+   IHDR  ˆ   0   ’O‹‹  ²IDATxÚíİÁ7…á~ D ¡dED‰,&‚HdÁ)»dÃeVÙd‘ìó y8^f"·ä‘e®]¶ËvİëúK²šÖéóaWMuõåÁÃ'wŒô¸°±íØ0„/6|á‹` ccÃ¾Øğ…/6€lÜvûúí]¯±bw-äƒ!|á_øÂ—É|@¤Øß¹ñş×ßºŒÕYÉCøÂ¾ğ…/“ù€H0Wœï¿¼ÙÎCøÂ¾ğ…/“ù€H°°< ³Ÿ†ğ…/|á_&ó‘`RyÂ¹á
+ºÏa—ö|0„/|á_ø2™ˆt K•ÇÇÿİï%ô€YÍCøÂ¾ğ…/“ù€èx`©ÃÎÒígf9á_øÂ¾Læ¢c…e	GêPq\ é{K†`ÖóÁ¾ğ…/|áËd>#JùÇŸßÒûÖ>~ø§`©B¸ĞŸ`ºU¸@î¾{öj4[5&)|á_øÂ—É|F-¥¯s÷[i¸U”­‘+Ò
+ÀÎ”“¾ğ…/|áËd>3ˆñÑBi—»O¼0¬9R9Ø²liVF¾ìÌù0Iá_øÂ¾Læ3k˜º-µÀÛú>GıÜ«0%%U ÿ¸=±‘¾ğ…/|áËh>3ˆñ‚0wQó1<tTq(P|ÁÍVhäÃ†/|á_ø2ÏGS¿b®9òxÔ1>õ¢‘%šU ¸H-K>L`øÂ¾ğ…/£ùÌ|sËÄ’ógƒèC÷EI}Oï"Y ?J‘¾ğ…/|ák‘|@T,,Oé÷(ÑQÚBF>r>Â¾ğ…/|™ÌDåÀjÊÓR¢ğ¼€øjè£Tú.­2ò‘óÁ¾ğ…/|áËd> ÚÖZ’Å/bî~şqFïa¤JœF>é|0„/|á_ø2™ˆæ“>+1ü·ÇO^ÇË~¼7_;´@R¥I'µ’O:ŸÖ7wµ¾	kÏÅçK®SºuS|áK«/-Îj<î}3&ıÁ×®|X–Ûû8ñç#Jåñ/¢++Œ+ÎOo~¹#äŸg\$©D0òé³@Œ/5«ç¥ÃQDúƒ¯Ñ¾´9¹€Å¾ºäÃ"ğ8`ñåïëäF\ ø¼…Ş
+‹TZ"òIç³ç#$k>…¨ôS†r·o]bJšXs÷Á¾4ùÒæ¬æg¶.dém_/¾%iù°<Xª<®4a¤½Œ¸D-#~.şç¹QR¢ÑÀVÉ§Ç¯¾J®+º5ém%ÌıŠ¹å6|áK›/-Îj>TBëD|$Ç‹Ëã
+hk/£Çğ
+Ï‡ˆKt0ëùXœ¸ZKã_øÒ¾@ÜZj^ âkñ|XÎ®Üıc‡/`\ ­½Œr+•(µ—1ØJùŒš¸ö.àV^ â_œµ|Â¾ğ55ó€Å'ˆ†›+´—Ñ{¤
+$•(şGòIçÓëİ•©sZ&»^ç öød#úƒ¯Y¾´8Û:w·ä<E|ákJ>,ç‹¯œ.•'U x/cÔH•Hzş½­˜Ö^¾L¾ğuf_£¼à_SóaX~%ú%Š¯¹—'U x/cF¤ù!½kŠ|>ÏGã„Õzİ·“ıÁ×J¾F{Á¾¦æÃ"°üÃÎ{?¶T\ØËˆKgB>ù|0„/|á_ø2™Ïè=¨Ôù­î½gÖ«D©ÃÊ5òo‘/Òã¶~oü<z#[5&)|á_øÂ—É|f‡QóiµïÓLzAr#U šì)PÉóë	lå|˜¤ğ…/|á_&ó9êDİÒëLi[ ¶dÖ£@5Åñ÷o)PéóË]Å|˜Àğ…/|á_Æó9rqXzYM¿b®ÍMºæQmjËÓZ ¸Èç)çHá_øÂ¾ìç3{˜ZÜå}Ú –f—;× W¨ÚCÍqyrúêæ›ªòÄYóy™äÃ†/|á_ø2š¦ÅaÍ¿kX æŠUR–á
+ğóÛw×ñû‡×?İmÒ!ëTZ~n-.òaÃ¾ğ…/|Îgö±ås'5şŠ9µI«ıQåI(uC®p[ïªê…ëlù0Iá_øÂ¾Læ¢şÀF”ÇÈ?¯–½_¼’õ†uÖ|0dË×§/o¯_Ÿÿ>S—†˜¿˜¿æ¢ş‡èKÏ#Ø[¢\¤ÛJö.FÁ:k>²ãË-€şúçßëp‹ |ÉÙhÊCÌ_Ì_óQ`-åª-‘¥åÉİ?—ƒ·ÕòÁ_ş™_ áKÎFS>bşbş˜ˆækÙ+©)]í5–.F6«ù`È–/·r_r6~‘è¾Æ¾˜¿ÏD:€…›t²jÉ^ˆuD+æƒ!|­äË/ ñ…/| Ù æ¾NíY¬°‡µj>Â¾ğ…/|™ÌDú€¹=ôğ<„p”®¾,¼ùóŸ,äƒ!|á_øÂ—E_ S
+Ì_N"<)Üİ~a»Äï¨3Òö\1„/|á_ø²è`
+ùÅZöşÂ¾ğ…/|áËäD:±­ñ†ğ…/|á‹ÍäD cÃ¾Øğ…/6¶pûDc_]fsñ    IEND®B`‚‰PNG
+
+   IHDR  ˆ   0   ’O‹‹  ÖIDATxÚíİÍJÄ0Ğy ñïDp-¸q-¸ó%\¹õıw#³J›&i¦I›s!(:*”¾k§Ó9ÜÜ>­éuY†ø¾øÀ á‹/á‹/0¾ø¾øÀ á‹/á‹/0¾ø¾øÀ,À„/¾„/¾00á‹/á‹/À ¾ø¾ø0á‹/á‹/À ¾ø¾ø©	ìûç÷Å>6õ÷_~L0Lø²ø’Ä±ÏCS…/L„/¾¤Ã‚8<[8VğBÃ”3•€‰f€	_|‰4V§¾6Uğæ~ÎD1À0áËâKvP‡…0tQA¾0¾ø’Î N=ÅœræQAÌ ¾,¾dcqì©ãœ3ˆ1×%ºQ0Lø²øÀª»»8†VïûÉñá‹/¾øâ‹/ÀºvÚ OÏ/£ëô½Ï¯®‘9>|ñÅ_|ñXWÀB›2Ç‡/¾øâ‹/¾ ëXÌæéy9>e|…^´•û;–\7œz“ûœ¿mÿğµöüªí,ÅãÒcÚ?|)ˆ
+"`;)ˆÃÛB­µÏc‹¡‚È×
+bÎ®Y`ùâKA\a¥l7‘ãSşâÔ-B%.ö]†B_Ÿ»ÅÔØ`=†/¾Z>ƒXÛYÊßÌ-²ö_
+bƒñõí0Ç§ÈSÌ1÷zsg	CO1ç|/¾¶öóZÎRŞTbéDû‡/QALA,6¸r—‚È—‚˜^ç
+¡‚È—‚¨ ¦ F®¥NAäKA¬ë,çÆøâKATS£Ş1(gØ•º±Ä;Ù?|µR×r6wínÌuŠ|ñ¥ *ˆ€ñUíÕ”%/¾zœ_k¾Bš/¾Ä ;¬ïãÓâÀÊ½ïÛ5†ıÃ×^ÿ«]ùâKA0¾øâ‹/‹/¾¶lìÕY)ÿY•ºÆ©Æ²»Ù<Èz;>†_|ñÅ_€EŞ˜4æÚŒÔW‡˜f€ñÅ—Å_,ˆs¥qÉíZy³óŞp9>_|ñÅ_€-‡±·Õ¨ısÌ&:}ï¼Æñ1Àøâ‹/¾ølñ=§boĞÂÄËMZ‡Îãø`|ñÅ_|V´¦|¿VA1Àø¾øÀ
+Äœ÷lå)fŒ/á‹/ÌLøâKøâK ³ ¾ø¾øÀ@LøâKøâK0À„/¾„/¾D LøâKøâK0À„/¾„/¾D LøâKø²øÀ ¾ø¾,¾0À„/¾„/øÀ ¾øá‹/0á‹/¾ø’Õó1ò}w8"?œ    IEND®B`‚‰PNG
+
+   IHDR  ˆ   0   ’O‹‹  IIDATxÚíİ±®ä4ày ´W+X¢B ÅTT4t”T4Ğó </³(Wä*„8±Û±“/’µ«Ù¹3£Î·>Éu’Ç{¯Şáñ°Ùlñeã‹/`€Ùl|ñeã‹/`€•Ûşzõé»\ãŠµÛC>ñÅ_|ñÕe>µ	lüâß~ÿC–q5d½äÃ_|ñÅ_]æQ{Àæ{õ›C|ñÅ_|u™DmB†¬Ï|â‹/¾øâ«Ë| jXÎ5	W\ãÑc>ñÅ_|ñÕe>µ,ö‹÷î¬×|â‹/¾øâ«Ë| :XÊ}G`=çÃ_|ñÅ_DÀŠv¾°Şóaˆ/¾øâ‹/â¿ã—_±ÏM}ıéŸ= Û*ŠØÂ˜?/×çiRÏù˜¤øâ‹/¾øê2ŸRâÒß×w¥ñè™JWv§|LR|ñÅ_|u™OÍq~´p©Á[{Î¼1L9RYX©ÓÖkPIhwÎÇ$Å_|ñÅW—ùÔjC…¼­Ÿkáb‰ëmQ©Zz¯œ°îšIŠ/¾øâ‹¯.ó©Ù ÎÂµ#ˆ-7ˆ5
+çŒ
+½o‹°zÉÇ$Å_|ñÅW—ùœq1ô+æ”#g5ˆ±MKQ­š¿wÅºwÌÇ$Å_|ñÅW—ùÔ<‹yÏÄ˜u‰µÖ ÎCıL‰ÛçœU@)·ğ‘	Œ/¾øâ‹¯‹äQ°˜ÂY*¤ÜEtVm!“Ïr>ñÅ_|ñÕe>¥Kıù\§¿×:Ë)æôÚëÉç¿ïÉ_|ñÅ_]æÑ6°½ÅSD©kjìalo.\wÈ‡!¾øâ‹/¾ºÌ¢úÀ¶®¶şşÓëçñÙç_¼Œ7}Re#v§$°+å³÷ä®½'a¹ø|ÌuJ·®aÊ_­újÅYŠÇ£'cª¾å£	ŒvôuRnÅ3ÏP0Cá|õõw/£d…àÆ“Oq~Y¨ZuÛ–jÕ_¥}µæ¬dË_YòÑlúEÏhóÊu1Ğ­3¶RŠH>á|ÜB2å.D±wZ{|ëSKëÚsøâ«%_­9KyÏ½¬úáëP>šÀó€-ÏP4ÓZÚË(1Æ÷Fl•v…|rüê+æº¢[“ŞÖQÂµ_1ïyŒ/¾ZóÕŠ³”›J´|‘¯ä£	<Ø¼x†‚™PÌ^F®š®‡˜ÑYÀzÏ§Ç‰kïkµØ òÅWëâVCØrƒÈ×ÅóÑl¾w1ıçTc/cxİ¥"ZÛË(	ì*ù”š¸6pWoùâ«ug{î0Æ_UóÑÖ:ô* {¡Z+¢RÀ®”O®³+CköLv¹Ö æ¸³‘úá«–¯Vœm­İY§È_UòÑÖ6?Å|©xB4ßË(5bŠh~½$ù„óiµ®K_¦ƒ/¾îì«”¾øªš&0şJô9÷2BÅ* ù^FZ*¢ĞÙUòyÊvÒÖŞë¾•˜ìÔ_WòUÚ_|UÍG³óÜ¯½T<ktÆ^Æ¼ˆæ™Èg=†øâ‹/¾øê2ŸÒ{P¡õ{/Ü[{Ï,W…+§ĞxŠ|ìXzİ½?;ÿ¹‘]5“_|ñÅ_]æSsFÊİRÏkØÒ²6B”R G
+(æóåvå|LR|ñÅ_|u™ÏYuc¯3ÕZƒ¸'³”R8ãó÷Pìç[»Š»|L`|ñÅ_|uÏ™Íaìe5ZúsjnK×<J- ÔâÙ[@9pÉçµ5R|ñÅ_|õŸOí1ÔÜ­5}­AŒÍnm­ÁZA¥jÏZ}øæã¤â™¿fÊı åcã‹/¾øâ«Ó|ZjSş½…q­°bŠgÏ
+à›oß>úùùÏá±¥CÖ¡Úó¾©¸äcã‹/¾øâ«ã|j7ˆ{î;Ùâ¯˜CÛR·_ªxBZã°Vp[gUåÂu·|LR|ñÅ_|u™Dù•(±€ÆÏµgïb,¼˜Êë®ù0Ô—¯¿?øòyğõÿ1\@·µ|2™¿
+æQşCô±ëÑZ-=³wQ
+Ö]óa¨_CôÛ>¡	âk9›–òaÈüeş*˜Dùí)®Ô"Glñ¬=:'oWË‡¡~|GÈÆˆ¯ålZÊ‡!ó—ù«`>Õ¶g¯$¥èR¯±ôèdë5†úò5Ş‹”¯ålÆ&qø;_|™¿.Dm ›nK‹UcöBzGtÅ|âëJ¾Æš/¾øºA>õlø{hÏâ
+{XWÍ‡!¾øâ‹/¾ºÌ¢ö€{èÓuÓ{¸úqám\ÿÔC>ñÅ_|ñÕ£/À6^Nbº(|xüa{ÌÏ¨œfÔÚgeˆ/¾øâ‹¯}Ö °±ˆæ­şşbˆ/¾øâ‹¯.hˆÚf»Æ@ñÅ_|Ùºl !ÌÆ_6¾ø²Ù¦Û?$~©{>²dø    IEND®B`‚‰PNG
+
+   IHDR  ˆ   0   ’O‹‹  ¹IDATxÚíİ=NäJ€Q/ ° 6B@Ä:ˆHYÛm2„,»şÛe÷=ŸTz#0’å£ºãî¶—§ç—›µ¿©#†ø_|	0À$¾ø_|	0À$¾ø_|	0À$¾ø_|	0À$¾ø_|	00ñÅ—øâK€Y€‰/¾Ä_`€‰/¾Ä_`€‰/¾Ä_`€‰/¾Ä_ÒL`Ÿ_ß«ô{kÿÿÿ&˜L|Y|éâÖŸSßg@_60‰/¾p@\_-ÜğRß³k®T&˜L|ñ%l@ÜûÚŞ€—û9We³‰/‹/=À€¸SWˆâË&ñÅ—]AÜ{‰¹æÊ£Q60˜ø²øÒÅÄ­—[® –¼/Ñ{e³‰/‹/6ØÏóë-µ¢ŸO_|ñÅ_|
+Xîäy{ÿÌñá‹/¾øâ‹/ÀBË<Ñ‘9>|ñÅ_|ñX(`¥'OÔ“Èñã+õ¡­ÖßÑó¾áÚ›Ü·üİÎ¾Ş¿f;«ñØûaLç_D"`2 ®ouÔy^:ùz„ñÎî9ÀòÅ—ñ€U{òD;‰ŸñW÷nñ”âJŸ2”úzîS[kê{øâëÌWg;«ù;[Yç_ÄˆQ>õäøÜÿ%æ’ûŠæ6½ÜUÂÔKÌ-_ã‹¯«½Ä|”³š‡Jô^Atşğe@4 f@¶qµş."_Äú17ù2 3 o\½œ‘/â\g-Oã‹/¢0bÑƒZ6»QïAñd#ç_gr–{ïnÉûùâË€h@Œ¯iŸ¦ùs|ñqÿ:òÒ|ñe@0¾ºŸ“~ÔÏñÅWÔ€ÍùâË€`|ñÅ__|]ØÖ§³jşe5ê=N3n”íÁŞŒ/¾øâ‹/ÀºoLZòŞŒÚO‡˜ÌÆ__|]p@Ì=·8ËÃÎ£ár|l`|ñÅ_|6t8,½­Æì—˜kO¢%hŒ/¾øâ‹/Àºï9Uz;€3\A,=‰–à9>60¾øâ‹/¾ :ÖüÿY¢dãK|ñ%Àˆ-Ï<ËKÌ’Œ/ñÅ— ³ _|‰/¾˜˜øâK|ñ%À@L|ñ%¾ø’ L|ñ%¾ø’ L|ñ%¾ø’ L|ñ%¾ø’ L|ñ%¾,¾`â‹/ñeñ%À _|‰/ø`€‰/¾$¾ø`€‰/¾$¾øÒáı/Ó÷ÎI    IEND®B`‚‰PNG
+
+   IHDR  ˆ   0   ’O‹‹  ³IDATxÚíİ½E†á¹ äÀ×^K $É’"@" €Œˆ„ ç\ÇÍ,ªEµ.Êuê¯«ªÏ©~[*yw<;3şæ{ÜÕ½=İ·=`ÈãÆÂr`Á¾Xğ…/€Œ…_øbÁ¾X °yË×o¾y5vì®…|0„/|á_ø2™ˆt{q÷êÁ~üyÈØ™•|0„/|á_ø2™ˆôsÅùäÓÏÈlçƒ!|á_øÂ—É|@¤XXÙÏCøÂ¾ğ…/“ù€H°TyÂ¹á
+ İçÈ°ŠK{>Â¾ğ…/|™ÌD:€IåñÅñßû­„‘Ã0«ù`_øÂ¾ğe2LÚíœºıŠÀ,çƒ!|á_øÂ—É|@t.°°,ávÇJılÍ°Ìz>Â¾ğ…/|™ÌgF)ûıÏ§Q{ßÖÇÿ´ L*„{ı¦¥òÄr÷=²U£	Ø®ù°’Â¾ğ…/|™ÌgÖ1õuî~;MKE)\‘v v¥|XIá_øÂ¾Læ³r‚ï-LMğr÷‰'†-{*g;R–R‘Vhæ§Á®œ+)|á_øÂ—É|VM¥Û¤	^éç4ìAôoğ¨ÂÔ”hVüãÄF>¬Àğ…/|á_FóY9AŒ'„¹=ˆš'ˆá ³ŠsFânöB#V`øÂ¾ğ…/ãùœ±QúsËÇ³&ˆağÒ'ˆf–hUâ"õ<.ù°Ã¾ğ…/|Ígå§˜{ö Ö—¸êDº/Šô3£‹tfü¨AF>¬Àğ…/|á_›ä¢:`ayjvF‰Î*P	ù¤óÁ¾ğ…/|áËd> ªÖR…ÇÄgCŸ] ÚOiIÈÈ'†ğ…/|á_&óQXoyjJ¿‰¹ûùÇ™½…!•XF>r>Â¾ğ…/|™ÌDë¥®•şÿ¹Ï¾øòiÜ½|=µ@©§J”:¨•|ä|z?ÜÕû!¬#'Ÿ¯9Oié¦øÂ—V_Zœµx<úaLúƒ¯Cù0	¬vôqâë#¦ÊãßDwWWœ·ß~ÿ4(w=Hÿ:ã"¥J”F>c&ˆñi¡Võ¼vb8k‚Hğ5Û—6g3'°øÂ×|˜,~£Âû»¹(>n¡w«"~ñëm)ùÈù¹„dËUˆj¯2”»½tŠ©ÔŠ5w|áK“/mÎZ³w"Kğu(&ç “ÊãJ(µ•—¨e„Äúïİ×şùüó—J4Ø.ùŒøÕWÍyEK+½Ò^ÂÜ¯˜{nÃ¾´ùÒâ¬å¢Z÷ âë"ù0	<X\W˜°@¥­Œ–áKàË~ïŸÛ—è,`Öó±¸âê},D|áKû±4!Ô<AÄ×æù0	\,œ¹ûÇßÀ¸@¥­ŒÖ¥nw›*‘´•1ØNùÌZqÀí<AÄ¾,8ë¹Â¾ğµ4&ë€Åˆ†›+Pj+cô
+”*Q|Gò‘óõéJé¤•İ¨cG\Ùˆşàk•/-ÎJÇîÖ§ˆ/|-É‡Ià:`ñ™ÓSå‘
+oeÌR‰R¯4°óÑÚëÙ§éÀ¾®ìk–|áki>LëÏD?¢Dñ9—âòHŠ·2V(U"?RŸ "ŸóÑ¸Âê=ïÛŒ•ıÁ×N¾f{Á¾–æÃ$°şbç£;U\ÎØÊˆKgB>ù|0„/|á_ø2™Ïì-(éx‹Ş÷®Ş2Y¢T!Z
+¿‘¥‘zÜŞŸ_Çd;æÃJ
+_øÂ¾ğe2Ÿ•Ça´\­¡õÓaÚIei)ĞÑçõZgl…íš+)|á_øÂ—É|Î:P·ö<SÚ&ˆ½™-Pë–Loj__îŒîäÃ
+_øÂ¾ğe<Ÿ3'‡µ§ÕĞô+æÜjv;ç
+Ôó\=‹|8F
+_øÂ¾ğµA>«'ˆÒä.7éÓ¶±%;éXƒ\¡F!èîå}SyâÇl¹6$ù°Ã¾ğ…/|ÍGÓä°åï5LKÅ*•§oÜ?¼yûİãøé—_ÿt·¥vYKêyŞŞ,®+)|á_øÂ—É|VO{®;©ñWÌÊ#H:Æ!W¸Ò§ª,âÒ+)|á_øÂ—É|@4Øœò¼şßîã­_¼š†uÕ|0dË×?/¾zøúpüıìcuù`ˆõë¯‰ù€hŞ.úcZJ”+Pê¶š­‹Y°®š†ìør ?Şıõ8Ü$_él4åƒ!Ö_¬¿&æ¢ñÀzòn-ÑûQWÜıgş{¯†ìøò{Èü_él4åƒ!Ö_¬¿&æ¢µÀF¾ÒBË9–nF«ù`È–/7r_élü$Ñ}/|±şÚ<=WWÀÔÁª5[!Öí˜†ğµ“/?Æ¾ğu|@d˜ûZÚ²Øak×|0„/|á_ø2™ˆôûoı>9jß³ÛÆËûãŸôçƒ!|á_øÂ—E_ S
+ÌŸN"<(Üİ~c¹ÅŸ¨3ÒöZ1„/|á_ø²è`J·dü±>á€–½ÿ€0„/|á_ø29Ñuwu[Gfá? á_øÂ‹É	4ˆ Æ‚/|±à_,,áò/,Âk#%h    IEND®B`‚‰PNG
+
+   IHDR  ˆ   0   ’O‹‹  IDATxÚíİ=kAàü€`‘"Q£h)6¶b‘B‚¥­•­ÿ¿»²%\vgçc?fïy^bn®70Ìã9Î~]]¿¸9ÓãJ¤!ñ%|ñ%€&Â_Â_`"|ñ%|ñ%€&Â_Â_`"|ñ%|ñ%€€	_|	_|	``Â_Â_"€&|ñ%|ñ%`Â_Â_"€&|ñ%|ñ%²'°_¿ÿü¹ï-ıüç_L¾¾ä âØŸSïÓ 
+_
+˜_|IÀñ|·p¬ÁK½ç¼1,Ù©L0LøâK¤³qêµ©oîïÙAL¾¾äÄó†0µƒ¨A¾0¾ø’@;ˆS‡˜Kv5ˆ¢€)`Â—Á—¬A;t\³ƒ˜s^¢sESÀ„/ƒ/l7`·w¯N©}=™¾øâ‹/¾ø,°aÜ¿û0:†Ÿ}{xÌüğÅ_|ñÅ`¡€¥dæ‡/¾øâ‹/¾ ,gñD^Dæg_©‹¶j?£å¼áÒ›Ü×ünë‡¯­ë×ŞÎJ<¶^Œiığ¥AÔ v!âùm¡¶Zç¹¡‘¯Kh{p¶fË_ÄFÉâ‰¸ˆÌÏò;ˆS·xJ5q¹OJ½>w‹©±Âšz_|õ¼ƒ¸·³’ßYÛÈZ?|iWn[F`ægİCÌ9÷+zs»„©CÌ5¯ñÅ×Ñ1oå¬ä¡­;ˆÖ_ÄÆÇOŸO_¾><}¾¿{ù:ùú÷?OoŞ¾ó´ù9~ƒØúY-…Ìúá+jƒ8×.qÜúáKƒØIs8,œHÀÌÏöbk×SƒhığÕkƒ¸¦³š'ŒñÅ—±£1,‚’Å3|i™ŸõÄÔÉô5Ån©s—x²‘õÃW/âVÎæÎİÍ9O‘/¾4ˆ4ˆ%‹gx=0ós<_kß¦ƒ/¾Ô¯›M¯æ‹/¢‹TºŠù9–¯Úˆµnbığu©ÿÛ»9ä‹/b§·¹ù÷50óÃ_|ñÅ_€?™¡æ¥¥ÎqÚãFÙaO²hó£HñÅ_|ñXæIsÎÍ(½:0À0Œ/¾¾ø:`ƒ8×4¶Ü> —‡GÃe~0¾øâ‹/¾ [´9Ì½­ÆŞ‡˜sQ¨W+EEŠ/¾øâ‹/À<júzØA|¾ˆB_Õ”Ìü(`|ñÅ_|¶XsXòó½DŒ/á‹/lá±æ¹“½bQÀø¾øÀÀ„/¾„/¾00á‹/á‹/$À„/¾„/¾D LøâKøâK0À„/¾„/¾D LøâKøâK0À„/¾„/ƒ/0á‹/áËàK LøâKøâˆ/0á‹/¾øÀ ¾øá‹/Ù<Ÿµus]    IEND®B`‚‰PNG
+
+   IHDR  ˆ   0   ’O‹‹  ‘IDATxÚíİÍªGÆñ¾ "Aƒ BÖâ"lrÄ¸t•MÉ>’‹ËÍ©%EYo}uUõûVÿŠ˜qfÎğÌó³«ûôÇñäé³†<–†ğÅ‚/|± `,,øÂ¾ğÅ0€Í[Ş¾ûåaÔØ±»òÁ¾ğ…/|áËd> Ò	ì‡g?>¸ñÇ‡OCÆnÈ¬äƒ!|á_øÂ—É|@¤˜+Î«7??ÙÎCøÂ¾ğ…/“ù€H°°< ³Ÿ†ğ…/|á_&ó‘`©ò„%rÃ@zÎ™a—ö|0„/|á_ø2™ˆt “Êã‹ãÿßo%Œ€YÍCøÂ¾ğ…/“ù€èz`ÒnçÔãwf9á_øÂ¾Læ¢k…e	‡´«8.Pêµ5Ã
+0ëù`_øÂ¾ğe2Ÿ¥üòçßßFís[ß?ü¯`R!Üè0-•'.{î™­MÀvÍ‡•¾ğ…/|áËd>³&ˆ©?ç·Ó±T”ÒÈi`wÊ‡•¾ğ…/|áËd>+'ˆñŞÂÔ/÷œxbØ²§r&°3e)iUfvç|XIá_øÂ¾Læ³j‚(=&MğJ¯Ó°ÑÁ£
+SS¢Yòï;ù°Ã¾ğ…/|Ígå1æö j †‚Î*ÎŠ/¸Ù|Xá_øÂ¾ŒçsÅDéWÌ-{¯š †ÁKgÍ,ÑªÅEêy_òa†/|á_ø2šÏÊ³˜{ö Ö—¸êDº/ŠôšÑEº²@~Ô #V`øÂ¾ğ…¯MòQ°°<µ¯Q¢«
+TBF>é|0„/|á_ø2™ˆêµ”§§DáqñÕĞg¨ö,-	ù¤óÁ¾ğ…/|áËd> *ë-OM‰â/1÷<ÿ>³·0¤KÀÈGÎCøÂ¾ğ…/“ù€h=°Ô½Ã¿{ñÓËÇñşãçoã×ß~ŸZ TS%JÔJ>r>½'wõ„uæâó5×)-]Ã_øÒêK‹³gOÆ¤?ø:•“À:`gß'¾?bª<şKtåq…qÅ	WÜ3ä?g\¤T‰RÀÈgÌ1¾,Ôª×NgMé¾fûÒælæ_ø’“Àë€Å_”®/qâãF(,Rm‰ÈGÎçÌ-$[îBT{—¡Üã¥KL¥V¬¹çà_š|isÖò3{'²ô_§òax0©<®4aR[q‰zFüYüÏs£¦D³í’Ïˆ_}Õ\W´´Ò+í%ÌıŠ¹ç1|áK›/-ÎZn*¡u"¾n’“ÀkÅåq…	TÚÊ1|Âã!â]Ìz>W\½ï¥q‚ˆ/|iŸ –&„š'ˆøÚ<&ë…3wÿŞá¨´•1¢@î}S%’¶2fÛ)ŸY+®³¸'ˆøÂ—g=wÃ¾–æÃ$p°ø Ñğ}sJmeŒRR%ŠïáH>r>£Î®”AêYÙ:qÄè¾VùÒâ¬tìnÍqŠøÂ×’|˜®_9=U©@ñVÆ¬!•(õùGÛ1­½}™|áëÎ¾fyÁ¾–æÃ$°şJô#J_s).T x+cER%ò#uÖù|ŸÆVïußf¬ìè¾vò5Û¾ğµ4&õ7;ıŞ©òä
+tÅVF\¢8òÉçƒ!|á_øÂ—É|foAIÇ[ô^¸wõ–Ù¨I»•[
+äO‘¯©÷í}mü9F#Û5VRøÂ¾ğ…/“ù¬<£ån­g‡i–úBrC*PKÎ¨æó¶s>¬¤ğ…/|á_&ó¹ê@İÚëLi› öd6¢@-ÅñÏï)PíçË]Å|Xá_øÂ¾Œçsåä°ö²š~ÅÜš[êšG­j-OoFà"Ÿ—#…/|á_ø²ŸÏê	¢4¹ËMú´íA¬Í.w¬A®P­»šãòôH*Lü-÷ƒ$V`øÂ¾ğ…/£ùhš¶ü½†	b®X5åéñ}ãÇj
+ÔûsAËòa%…/|á_ø2™Ïê	bÏ}'5şŠYZÎ|I­å‘
+”+”ô÷¥³ªFáº[>¬¤ğ…/|á_&óÑx`3Êã¿Lÿ¹z¶.¤›…¯€u×|0dË×ÿÏß=|}?ş{úZ]>bıÅúkb> ¿‹¾ö8‚³%ÊHz¬ôfÁºk>²ãËM€şúçßÇá&AøJg£)±şbı51ÖS®ÖI¯+B_:½ş¸xÙ-Ùñå÷ù	¾ÒÙhÊC¬¿XMÌDkõl•´”®õK‡‘Åj>²åËM„ÜÀW:?ItÆ¾Xmˆt “s¨¹=O©(Çf‹¥|0„¯|ù	4¾ğ…¯ä"ÀÂ‚ì¸…µk>Â¾ğ…/|™ÌDú€ù_qI…¨Ù=}l¼øãŸ,äƒ!|á_øÂ—E_ S
+Ì_N"<(Ü=~°ñ•aFÚ>+†ğ…/|á_}L!0_¢x@ËŞ?@Â¾ğ…/|™œ@ƒH'0–=şÂ¾ğ…/|±˜œ@ƒ`,øÂ¾ğÅÂ._Š‘ µ‘ŠA    IEND®B`‚‰PNG
+
+   IHDR  ˆ   0   ’O‹‹  ÕIDATxÚíİ1KÃ@àş ,®"8‹ƒ?ÃÁÍÙÉÕÿ¿U:TJH.w—kî’{^8­
+á¾×4Mw÷Ç“5½"Â_Â_`"|ñ%|ñ%€&Â_Â_`"|ñ%|ñ%€&Â_Â_˜˜ğÅ—ğÅ— f&|ñ%|ñ%`Â_Â_"€&|ñ%|ñ%`Â_Â_"5}ÿüş¯ØÇ¦şşë€‰f€	__²‚8öyèq
+¢ğe€‰ğÅ—tX‡gÇ
+^è1Ãb˜r¦01À0á‹/‘Æ
+âÔ×¦
+ŞÜÏ9ƒ(˜&|Y|É
+â°†Î *ˆÂ—&Â_ÒÑÄ©§˜SÎ<*ˆb€`Â—Å—l¬ =uœs1æºD× Šf€	__X5`ÇÇShõ¾Ÿ¾øâ‹/¾ø¬+`çòôü2ºÎßûøüê™ãÃ_|ñÅ_€u,´y s|øâ‹/¾øâ°Î€Ål7‘ãSÆWèE[¹¿cÉuÃ©7¹ÏùÛö_kÏ¯ÚÎR<.}1¦ıÃ—‚¨ ¶“‚8¼-ÔZû<¶*ˆ|í¡ ¶àì––/¾ÄVÊæéq9>åÏ Nİâ)Tâbße(ôõ¹[LÖĞcøâ«å3ˆµ¥üÍÜ"kÿğ¥ 6X_ßŞs|Š<Ås_Ñ¹¡7w–0ôsÎ×øâkkO1¯å,åM%–A´øRDÀÄbƒ+÷w)ˆ|)ˆéq®*ˆ|)ˆ
+"`
+bôàZZàD¾ÄºÎrŞaŒ/¾D01êƒr†]©kK¼³‘ıÃW+q-gs×îÆ\§È_
+¢‚_Õ^MYòçøâ«Çùµæ+¤ùâKAÜ°ËGÀú>>-¬Üû¾İbØÙ?|íõ°Úå/¾DÀ ã‹/¾ø²øâkÀÆ^•òŸU©kœjÜ(»›Í“¬·ãcHñÅ_|ñXäIc®ÍH}u`€`_|Y|ñµÁ‚8W—Ü> •7;ï—ãc€ñÅ_|ñXÑr{[ÚO1Çl¢ó÷.ëĞiŒ/¾øâ‹/Àßs*öv -œA¼ŞD¡uè<Æ_|ñÅ`EËaÊ÷kDŒ/á‹/¬pAÌyßÉVb1Àø¾øÀ,À„/¾„/¾00á‹/á‹/$À„/¾„/¾D LøâKøâK0À„/¾„/¾D LøâKøâK0À„/¾„/‹/0á‹/áËâK LøâKøâˆ/0á‹/¾øÀ ¾øá‹/Y=‘vsÖÄğp    IEND®B`‚‰PNG
+
+   IHDR  ˆ   0   ’O‹‹  ÜIDATxÚíİ½ŠG†á¹ #ÿ’­ÀÂ`¡À 0%
+ŠNŒ…Šœ8°r]ˆ/Î7³¦”Juº~ºªúœî·¡<š]¾ùwuoOõí«Gß=0ôqccÛ±a_løÂÀ ÆÆ†/|±á_l Ø¼í?ß?Œgì®‡|0„/|á_ør™ˆl{òıÓ‡0>üõÏq6d^òÁ¾ğ…/|áËe> ²,ç·W¯ïd¾óÁ¾ğ…/|áËe> ²,.Èüçƒ!|á_øÂ—Ë|@dX®<q‰ÂĞ³gxÅe=á_øÂ¾\æ"À´òHqä¿å(aäğ Ìk>Â¾ğ…/|¹ÌDÇÓN;ç¿"0Ïù`_øÂ¾ğå2,.K<´SÅir_[3¼ ó†ğ…/|á_.ó™QÊø¢ÉÚç¶¾~ü§`Z!Â(”Ê“(<wÏQ%`gÍ‡¾ğ…/|áËe>³&ˆ¹¿o=ïLÄRQJc«Hg v¥|ØIá_øÂ¾\æ³r‚˜-ÌMğ¶“N[ÎTÎ¶§,¥"­*ĞÌOƒ]9vRøÂ¾ğ…/—ù¬š ji¼Ò×Y8ƒ(oğ¨ÂÔ”hVäuGb#v`øÂ¾ğ…/§ù¬œ ¦Â­3ˆ–'ˆñ… ³ŠsDÒ7{¡‘;0|á_øÂ—ó|8ƒ¨ıŠ¹åÌãQÄ8xíD3K´ª@i‘z^—|Øá_øÂ¾œæ³òSÌ=gk®K\u¢„.EÑ¾ft‘,ŒdäÃ_øÂ¾ğu’|@T,.Oí×Î(ÑQ*!#Ÿ|>Â¾ğ…/|¹ÌDõÀZÊÓS¢ğf>ñË}üşæígcväû†±uí…†Œ|òù`_øÂ¾ğå2•õ–§¦Dò&Ê›÷îı‡ìÍ*Pü½â"ÅCF>z>Â¾ğ…/|¹ÌDë¥oL\œP”ÇO~¸ø#<gfrÎ•(wQ+ùèùô~¸«÷CX{Ÿ¯Y§´´†)¾ğeÕ—g-÷~“şàkW>Lë€í}ôşˆ¹òÈ›Ê#§¡ã7tfäçL‹”+QùŒ™ ¦ËB­êyíÄpÖ‘şàk¶/kÎfN`ñ…¯!ù0	<XúFÉs¥@éŒ_^cë^µk?iŠ‹T["òÑóÙsÉ–»ÕŞehëñÒS¹ëÖsğ…/K¾¬9kù½Yúƒ¯]ù0	<˜VğÆÄÊeäTÒ7W[Ã)^4=-å«)Ñl`gÉgÄ¯¾jÖ-íôJg	·~ÅÜó¾ğeÍ—g-7•°z_É‡Ià±ÀÒò„‹¤eÄE‰ÿ”ÇK%ËH;%}$0ïùxÜqõ¾–Å	"¾ğe}‚XšZ âëäù0	\,.E(K\\Z2z
+”–DJ¤eÌv¦|fí¸öNàÎ<AÄ¾<8ë¹Ã¾ğµ4&k€å®;ò”
+”;Ê=´åJ$c$°³æ3êÓ•Ú5H=;»Q× ¸³ıÁ×*_Vœ•®İ­¹N_øZ’“ÀuÀâhåÑ
+”eÌZ‰r?ÿh`gÌÇj¯g/Ó/|]Ù×,/øÂ×Ò|˜Ö¯D?¢D2´òhÚZdsVr%’‘ûÔù|™ÅVïºo3vvô_gò5Û¾ğµ4&õ7;ıÚÚµZ8ÊÈ}L^ûh=ùÌï¾ğE>øÂ¾–ä3ûJ»Ş¢wáŞÕGf£J$ŸBŠ‡vQ©V Yd³v¤÷{lùÚÜ…®5ë0‘Ïëİù^uFğ…/|áËP>+¯Ãh¹[Cë§Ã,«YÛ¨¦@-ØS ÒÏ·µÂ;ù|;)|á_øÂ—Ë|ºP·v)kÄÌF¨¥8òüÕü|¥[ ‘;0|á_øÂ—ó|œÖ.«aéWÌ­¹¥§{
+ÔZŞÀE>O¹F
+_øÂ¾ğå?ŸÕDmr·5é³v±6»Üu	5×)´jNË³U ¯¿ù¶©<ñÏÚzópòa†/|á_ørš¥ÉaË¿[˜ n«¦<=#àÙO?ßÇË__İÿåNYkêù¾­¸È‡¾ğ…/|áËq>«'ˆ=÷´ø+fm“•ËW”G+vCüü–âŒÄuµ|ØIá_øÂ¾\æ¢ñÀf”G
+$?WÏÑ…¯¦@£a]5ùòõßã—÷¯/Ç¿~4—†Ø±ÿš˜ˆÆŸ¢ßº'âÈm(÷XÍÑÅ,XWÍC~|…	Ğß?İG˜á+Ÿ¥|0Äş‹ı×Ä|@4XO¹ZK$£¶<ò|­0+`]1ùñ%gÈd„¯|6–òÁû/ö_óÑZ`=G%ÚĞÛÌ=¦½ÆÍÉæ5ùò&Baà+ŸLÃßñ…/ö_'ÏD6€Å[îbÕ­Ûó”ÖSºló”†ğu&_2Æ¾ğu|@äXø{n=¤ÒB›·nòÁ¾ğ…/|áËe> ²,¡Ç×!Ä#ü{Í¢š·orı“‡|0„/|á_øòè`FÉrñEááñÛ-ıDeœ‘µŸCøÂ¾ğ…/¾ f˜”(Ğò÷? á_øÂ¾\N AdÛ9ş„!|á_øbs9ÀØğ…/6|á‹-ŞşÂ¶½Èû÷    IEND®B`‚‰PNG
+
+   IHDR  ˆ   0   ’O‹‹  ÔIDATxÚíİ1NÃ0Ğ 1°€¸G`acdbåş[Q†"%í¸±¿O²@P@Šüô¤i:Üİ?\¬å5ˆlC|	_|	`€‰ğÅ—ğÅ— ˜_|	_|	`€‰ğÅ—ğÅ— ˜_|	_|	``Â_Â_˜˜ğÅ—ğÅ—`€	_|	_|‰ ˜ğÅ—ğÅ—`€	_|	_|‰Ôöõıó·b›úûÿL0Lø²ø’Ä¹ÏCS…/L„/¾¤Ã‚8=[8WğB™Ã”3•€‰f€	_|‰4V—¾¶TğÖ~ÎD1À0áËâKNP§…0tQA¾0¾ø’Î .=ÅœræQAÌ ¾,¾ä`qî©ãœ3ˆ1×%ºQ0Lø²øÀª{|z¾„VïûÉñá‹/¾øâ‹/Àº6n—×·Ù5~o<“Ù32Ç‡/¾øâ‹/¾ ë
+Xhó@æøğÅ_|ñÅ`‹Ù<=o"Ç§Œ¯Ğ‹¶rÇ–ë†SorŸó·í¾ö_µ¥xÜúbLû‡/QAì$qz[¨½öyl1Tù:CAlÁÙ-,_|)ˆ;¬”ÍÓã&r|ÊŸA\ºÅS¨ÄÅ¾ËPèëk·˜š¬¡ÇğÅWËgk;Kù›¹EÖşáKAl° ¾|æøyŠ9æ¾¢kCoí,aè)æœ¯ñÅ×ÑbŞËYÊ›Jl=ƒhÿğ¥ *ˆ€)ˆÅWîïRùRÓâZ!TùRDÀÄèÁµµÀ)ˆ|)ˆuå¼Ã_|)ˆ
+"`
+bÔ;å»R× –xg#û‡¯V
+â^ÎÖ®İ¹N‘/¾D0¾ª½š²äÏñÅWókÏWHóÅ—‚x`×€õ}|ZX¹÷}»Å°³ø:ë?`µË!_|)ˆ€Æ_|ñeñÅ×1€Í½:+å?«R×8Õ¸Qv7›'YoÇÇâ‹/¾øâ°È“Æ\›‘úê0À 3À0¾ø²øâë€q­4n¹}@+ovŞ.ÇÇ ã‹/¾øâ°¢å0ö¶µŸbÙDã÷®kè4Æ_|ñÅ`›ï9{;€Î şßD¡5tÇÇ ã‹/¾øâ°¢å0åûµ
+¢ˆÆ—ğÅ— V¸ æ¼ïd+O1‹`|	_|	``Â_Â_˜˜ğÅ—ğÅ— `Â_Â_"€&|ñ%|ñ%`Â_Â_"€&|ñ%|ñ%`Â_Â—Å— ˜ğÅ—ğeñ%€&|ñ%|qÄ— ˜ğÅ—_|	`€	_|‰ğÅ—ì_
+¸·ØÓâf    IEND®B`‚‰PNG
+
+   IHDR   ¨      =š%é  IDATxÚí™=‚0†9@ı‰!Æ85ÆÑ819ïå]¼‹ªVij‹ıùš´á„
+¼|´P06â ¤J!&ëÍÎ‰V†/¶×t<)­P^L…ì5lŞÍ?—••'o§óĞû¢n+¯§ôBÎïÊZby¾í”ƒ¦›×yÿœ(=¿Ÿ‚ß éöA}Aï³íÓ²ÉãÕñÇëb´óQî{¡ö|Ûiªœåı³©¼$½MWœê±,ÓçÉ¨ûˆP9Xjğ¨=ŸvòúÒµú&3UAŠÊ;¸
+šƒ—KuéKúV^’õrèƒºô%}+/
+£xxğ‚¿ƒâ¼dÿ$*/ı¦ï0»YL    IEND®B`‚‰PNG
+
+   IHDR   ¨      =š%é  IDATxÚí™=‚0†9@ı‰!Æ85ÆÑ819ïå]¼‹ªVij‹ıùš´á„
+¼|´P06â ¤J!&ëÍÎ‰V†/¶×t<)­P^L…ì5lŞÍ?—••'o§óĞû¢n+¯§ôBÎïÊZby¾í”ƒ¦›×yÿœ(=¿Ÿ‚ß éöA}Aï³íÓ²ÉãÕñÇëb´óQî{¡ö|Ûiªœåı³©¼$½MWœê±,ÓçÉ¨ûˆP9Xjğ¨=ŸvòúÒµú&3UAŠÊ;¸
+šƒ—KuéKúV^’õrèƒºô%}+/
+£xxğ‚¿ƒâ¼dÿ$*/ı¦ï0»YL    IEND®B`‚‰PNG
+
+   IHDR   ¨      =š%é  IDATxÚí™=‚0†9@ı‰!Æ85ÆÑ819ïå]¼‹ªVij‹ıùš´á„
+¼|´P06â ¤J!&ëÍÎ‰V†/¶×t<)­P^L…ì5lŞÍ?—••'o§óĞû¢n+¯§ôBÎïÊZby¾í”ƒ¦›×yÿœ(=¿Ÿ‚ß éöA}Aï³íÓ²ÉãÕñÇëb´óQî{¡ö|Ûiªœåı³©¼$½MWœê±,ÓçÉ¨ûˆP9Xjğ¨=ŸvòúÒµú&3UAŠÊ;¸
+šƒ—KuéKúV^’õrèƒºô%}+/
+£xxğ‚¿ƒâ¼dÿ$*/ı¦ï0»YL    IEND®B`‚‰PNG
+
+   IHDR   ¨      =š%é  IDATxÚí™=‚0†9@ı‰!Æ85ÆÑ819ïå]¼‹ªVij‹ıùš´á„
+¼|´P06â ¤J!&ëÍÎ‰V†/¶×t<)­P^L…ì5lŞÍ?—••'o§óĞû¢n+¯§ôBÎïÊZby¾í”ƒ¦›×yÿœ(=¿Ÿ‚ß éöA}Aï³íÓ²ÉãÕñÇëb´óQî{¡ö|Ûiªœåı³©¼$½MWœê±,ÓçÉ¨ûˆP9Xjğ¨=ŸvòúÒµú&3UAŠÊ;¸
+šƒ—KuéKúV^’õrèƒºô%}+/
+£xxğ‚¿ƒâ¼dÿ$*/ı¦ï0»YL    IEND®B`‚‰PNG
+
+   IHDR   ¨      =š%é  IDATxÚí™=‚0†9@ı‰!Æ85ÆÑ819ïå]¼‹ªVij‹ıùš´á„
+¼|´P06â ¤J!&ëÍÎ‰V†/¶×t<)­P^L…ì5lŞÍ?—••'o§óĞû¢n+¯§ôBÎïÊZby¾í”ƒ¦›×yÿœ(=¿Ÿ‚ß éöA}Aï³íÓ²ÉãÕñÇëb´óQî{¡ö|Ûiªœåı³©¼$½MWœê±,ÓçÉ¨ûˆP9Xjğ¨=ŸvòúÒµú&3UAŠÊ;¸
+šƒ—KuéKúV^’õrèƒºô%}+/
+£xxğ‚¿ƒâ¼dÿ$*/ı¦ï0»YL    IEND®B`‚‰PNG
+
+   IHDR   à      ¿sø  _IDATxÚíZ;N1ÍĞ‚¶ hDA³¢áHtšm(Øƒp8.3(  `Åí8“YáH‘2“ÍÄïÙ^;Ÿp´ZO#k\ş;~/b€Ï»7ô]©ÏĞĞKgttô2 ÆvªXŸÖ OÖSªW´bx¤c–æ€ü~jEË¿•,-ú·anû-Ñ¾+õI‚ÏOÅ
+¥±ğwÛ»û?cà¸%9 ¿+Çø¤ü[Ê¢Õ¿•#ìÏÜatä ö“Hˆ@°oÄßÄ~Xãx¬-ÁOE|+äâoÁ*1>ÿ–²hõo%Ã(ûë[¶øë›Ûïzv~ùÛ†àsò ø4gN‚vª§bø[±r›ß’wÍüÖº×Ìo.C¯5 6ÂœC@NÖÇj3}nQ-°¶æí…bzÙí§×ı;+Ç©ù)Ş#çQ­,\ı[ê^3¿¹KYq Ö¼=—–şp¨l€9É)Şçp@kİkæ7—¡¹¤»šÒÈ M(JbÄw­;•dÒ´kk
+jÉ»6î%Ã(ûÒõæœÏY§6µ®Ísõ\=Ğz&Çß‚U»	ƒño)‹VÿV2Œ²¿ ½õÂ}–: ¶Œ©@"±³Hgí€Òu°¿«æ Æ¿¥,Zı[É0Âş'İ¤ÓO%uJUÎA*gÌ’âkX4üH¢%ß·’¥Eÿ2ÌmA›:rú±ïäm¿ŠæÅ¯¢)ïxJ# ; ; Ä K)"µ£ÇyÆ¾ç—±İ½ü”/äç‡dôú˜P    IEND®B`‚‰PNG
+
+   IHDR   à      ¿sø  7IDATxÚíšA‚0E9KWÆ#¸së!¼‡‡Ãy™ÚÆB§-Ø
+ï'MÀÒÂ¼ş™b÷êÏÎ²uÆ:úüQ#èîèos} €¨r   "Çc‹õ  ¢
+ NaKõ  "E §î¸ %Ç@´IÜS
+úOà´æ?.[ˆ1?!4Ë1¼O×gh–cúË-4•ĞÊıĞ®&€©šWkşdÚ †g.ŒE@éİk(a€­8@- ç)ÈuN @Ñ¹Jw5K¡ÅTJ¹Kë`RPRĞ¢zoÉwBéú=È&Z€9•:?*€¥u0€ÉtS
+´œ~)([Ùæ; 2qÀÔ*.õÇîó{€ şÇ³Ô Q$ çRDiG/ç<v?RP D_} D¹?9[éé    IEND®B`‚[
+  { "op" : "replace", "path" : "/shortdescription", "value" : "Drone Pesado Exterminador" },
+  { "op" : "replace", "path" : "/description", "value" : "Unidade aÃ©rea pesada de extermÃ­nio da FederaÃ§Ã£o GalÃ¡ctica com canhÃµes duplos." }
+]
+[
+  { "op" : "replace", "path" : "/shortdescription", "value" : "RobÃ´ Exterminador" },
+  { "op" : "replace", "path" : "/description", "value" : "Unidade pesada de combate blindada em titÃ¢nio escuro da FederaÃ§Ã£o GalÃ¡ctica." },
+  { "op" : "replace", "path" : "/baseParameters/nametagColor", "value" : [225, 42, 64] }
+]
+‰PNG
+
+   IHDR  p   À   „F^ÿ   ŠIDATxÚíËª&7²…klE·ÛĞ˜¢ ÀàI½‚ÖÀ<ìšô¼ŸÄç—Ùİ¹AçÈ:’R—¸H©Ï¸ş½³şŠ\ZŠX’2ßıÏûo_w¶ÿş÷ngğ?Ã0lÌH`ğÃ0GC@€?øc†a8øƒ?Ã0CÀ! Àü1Ã0	şàa†!ààş8lOûãı‡×ËÀƒÿ8øƒ¿!ş$`PÍ¯šoá÷¾|*^×ò=àÿá?nY?ø[ãO&ÌúùUò-ö½t]Ëı?ü‡ÿ¸¥	şàï?	˜0‹ì[ÎRÿK¿øÿp[üÁßK@“€I R÷Zí^jãşğş#à¶!øƒ¿Ç6	˜ Ù	5oßá?üß™ÿ$0g?ø{íA$“ $ìoÿîõ‡_üés“]×®¶şƒÿü'9üÁßû		4ã{ğëç_¾4Ù¯¿}ûÿJ÷ ÿÁGş“Àœ	şàï‰?	4‹{Š}‹p×‚?ü‡ÿ¸m	şàï…?	˜ }Ë²İ
+c ÿáÿîü'9üÁß0HC8”îáúÙ*BşÃÿİùOs&øƒ¿ş$`€´ÿéçÜiÇøºÕü‡ÿà¿ÿßµ&‡Üçğ³Úß!! Zñùşov‡¸üeñ'#€Fı¿º@ÁÏÜ=ßs×?ü‡ÿJ¸’X‹E]éz¢ÿKıó_ÿ~³’ˆâ-½üIÀ$€5ı÷şœ».^şø¿*ş—Ïñ²u°Yş/'à,ãîB@|ş‹(+‰¸T¼Å×¿o& €‚o!¡Õ,\DlV÷ ÿ@£x§şÅc0Â:pO`D]ÀÅø—®›I`à?Ÿ€@ ş_ßuı9˜Å=ìÈşÁ÷€øœrv”ÿî{àî®!õˆ;±Ü:&Úc¡¹„š³»ëzƒË½µtšK…Œö¬€@ QÿCb´ƒš šÁ´¯ šñ?7#üçªóÖè õ¸;±ã!†š¥‡fXK÷¹ôÿ–N´öxó?È@¶øï(€âØ'Æ`híälçsœÕ#ş#à4'°F(wİînÅf!àVè€Jó?MÀ _üw@¹ä«õ† ãoÅşµyÁç{pÚX£4³„º¢€[5µîÿlÍ-¢úIüä‡ÿ(`'?Mñ¯!€Rşk0 _üsşÇœí½‡˜ÿ³ş-à$'°t¨&îºr«	¸•Øˆ€«uÖ¬Ÿ‹èÁÿ8 å	Èÿ•PÚ­YàHú]¨d3	ØJ!€|ñ/q¶‡ûÁg	ÿpiğ‘šÀ³	í›ÀNä‰·½(N&š/È~‚ ÒÀßK •üoƒìÒï·:“r¶÷”ÿhüKœmƒp¯Rş÷é	<›À¾	ìtş÷ˆpšL¼÷Ğ¬*€´ğ_A õ*Éùc‹b İ‡4Ãí´ş%Îöò_ÂÿãN¡Æ“w…†€ğM`§âŸrv$[	¸'
+ xÒ(õ?·¼—ZM¤IĞRÀíÄĞøç8ÛË	ÿpiy¦‚DÀˆUn<{
+¸İşµ½Qîn¿Ù(.«â¿‚€Ø] ¥øî†®›ÛÊÜÀ)ÈZ 	 ñşö`í—ÀN|C³Öè4”+$Gñ/}§G+½¦öyU7‚ÿlü?] å:¡»áŸ»‡ş#à\®û6;gád!•ÀfÆàTüï’Xk¶ê\­ÊMQúìé¿$w<ï¡ÆÙ^ş{ˆ tÜn¨&~Vå~o1yÇ!\§€ë©f{‚ĞLC@Ì1È&±Ş
+ÒúUZ+ñGÿàKéóJ4ÇQÿãıDÁ´;p5ÎZÆ©C½âa%Zê¤·òÈ£ˆ¬q¶ÇÿYß|•VËu#K #§wÿ?	´ŒI)Õº«àÏÙŞàãYı¶ğ§W¼õòGÿ¸’ûÜ’H¬h©›Óã|Ú‰¸EüŠh«Ó›-œİ¡‹^âì¬ğoál¯ÿ3¾“ÀâMµ 72göÏœ* rãQÂºöó0qF“ïÉ®4-Á§ô(«àÙÂŸÖÊ}†?R 4‘æ>·&`í{(Å»QÿK¯J³zü†„mÍ/’¯“«‰·y`å{+g{yd¹µ…³=şÏú~ÔjißÌÌ.íE@@Œm`-‰…ÒÏãçñI¿‰á„\mq-ø¤KñÓÊŸÖÊw†?’û—¤ân¾çNk-œÑÖû÷jñŞyàİE_œ•ğı8w'âFÔ3§PuÄCËDŸ¸1Ş¦ ëçHÍˆOá£¹çÎªû¦µ_0÷¢@“³–"¨¥#ÕÛÁòØ7ËY¯ı«œ•òıÈÇˆ´tâ¤ö"  ôN>I\ÿ\È½BÉ£û¶<b†uçJ{¿`<Zï§Õæìè\òæ¬Ç)T	Î®°u”³’¾û&†ÙÓNRûgpcAC*q!àúÆ!M ^›‡WáGÌ°î\iïÔ¾ÎZ!ÎZ8©±öÜ¿:{’¾û ÙÙS7RÕ[¾“
+ø§¸qğ=«óÇ#fXv®,öj¾—Ó£C©!„´8ëñ	Îz® ÌrVÒ÷c„Tp˜ıSñO_®ì•¸Np­ãà%zVççaœGÇu|f8éÅYm¿5Çd7>jÌ¥£ÜìJ‰½àÿñÕ3ğ¸¶qğ=+óÇ{ÿ’VçÊs¯àê¢Çó(8ë} œİ™“’~»„*±R¢-ş_§*¯ÙÄuò)àqX¥·VŞsw²ßÖ§[-"ÍY8¹¿ßGb˜™ĞÒAü}–áØƒØ7¢gşà÷>KUœelñÛÓïãÄlK]º-ş>ËpìA\kğ¿w4Æ¿=ı¦D8ªoü~\Œğ›Ü_f?ÓR—nËƒ¿ïI¢ÓOa¯2øß»
+8Æ¿½ü>ú† báÏÉüğ'~îk# ağşàOüDÀA 0üÁàøƒ?øc8D ‚?ğş€?øƒ?†€Ã@ğş  Àü‰Ÿ8D†?üğ@ğşÀğğÇpGÙï?¼^F òáş$0âøƒ?ø¯g¿}óòzœõ«æ[øıŸ/ŸŠ×µ|hmü) , øƒÿÉøÏøUóíú]ˆÿ¥ëZ¾÷Àü*ùû^º®åş@ëãO°VJ àş'ã?êˆë¹;ö½t]Ëı!à€cßr–ú_ú=	x_ü) öL`«$ ğÿ“ñõ?ö/’±¥şÇ–ş}ÜA	¸”dkşÖ®c	`_ü) öL`«$ ğÿ“ñ—q¹¸®Iï¥&Lp$àÜÖ¨±‡coü) öäÏ*	 üÁÿdü¥öÂ‡MÀ±ıíïß½şğáãë?}n²ëZ6áÊmÂõÄŸ`_ş¬ ÀüOÆ÷øOŞ8ßƒ_?ÿò¥É~ııëÛÿpóüñÆŸ€øşàşgæ_ğÆ	8?%Kç$\K Ú
+ âøƒ?ø¯“[:‡RñŸ¼q.‘¿eß’Ô$8?ŞøŸV äş^îûÒŸ•şÍYï ˆÿ{áÿeñ×ˆÿwûû®ßKÅÿw#ƒ~ÿ>%CL$`ıÎIé®ŸIV2#ãT
+¹à²jXÿ“
+€RÌ©]×úwG¹¶{  Ûø/¿Vü/İÃõsÉø?M !Jÿ×HÊ§&àœÿéçÜãâë¬\o0ÚMÀyàJĞ“„f~¶Jü±J §
+¸ş/ßÿãÍîğ×Áÿıù/åèÖî!ş}|=üÖ†~æî!ø»Î²÷Tç…ÿ)@ïJ@iuàƒ^üñJ ¸Ïÿ+Şşù¯¿YIÄñ–^ÿ÷å¿¤ÿ©ñ=¤¾Ç×n!àV[B}Z.ùî!ü9w]¼ÿÀ²WFOp-øS ÌÇŸ–=@µ¿ëÍ¯€€ûüQVq©x‹¯ƒÿûò_ÚÿÒ=¤¾Ç×Íäßw³¢­¥ƒ¢(v@’”°!ôîO¸.tPbë½é%Ô–·«vpGñ·äL¼q8ö×K€" æ øë	¸ÿÒu0ü×@’ñ?×E,-Çûøfòï»‘å¯•¿›€ó@–Ç¯KÇ±¯ïºş¬çN
+@54ƒ¿5_RÎÄEŒµ %Í' üg—æ¬ÆYs	5gw×iÀğ_G í!ó xˆË×ë;G'Á)üi@£økWÁ÷ÀŸğ9å¬‡ ¯–½=+máĞ* 4:@áw;„b¨Yzˆ˜üë•é 8€—€ˆƒœØƒ€tPŒ¿wRÿ%84+@GÇl•Ã0+  ™ó«
+¸'À«=Î‹üë›é 8€§€xEÉÉn†Cÿsí
+2åfø7Só VN‹«+  ™%ÔÜ“
+à•AşõÍ¿tPœÀC@ò‡'`‡Ÿˆ‡SøÓb#ø1eµ#¤1<è	8‹@ºÔzâq‡ÜÓ
+àİùW/ÿÒAq ÉJÚš®Y¨RR,ØÃÑ.€=¸Çø×L[ÀÅœíq’TkœÕiæ‘ù[êŒà?Ëâÿ°ÔÓ <–PÉ¿zù÷ÈÊJ0+ z7„†„~çèfèS\ºcÿÜXZ J}ò  sÀ,ˆÿ{À«>Î‹üë› Ş0ê¼ õr¾ç&YO2@Àã_ú.+s¶µ'-@O;D÷lü‘àñŸxÅÇy‘}óï±x•¹ıM©Õ:#éß%èãï)àrœõ §	¸t	¨ç±
+àÿ¼øşäß™üKv€™îI:	î6Ü·~'nŒ?#øÇ{Ÿ<ºp)¿­èi§àk‰h$şÌò‡ùKLşİ7ÿù Aé°î¤´ŠˆÒgIÿOåO­ÚË	U¸SÚWÂ–ô4—ë¾Í 3ü!şûÆğ'ÿÎø,î`$[&áœˆ¾”>€d÷p”ª½şX¶ÿ[9k)@Op=Õ¸ˆÿ¾ñüÉ¿8Á.Ê,yjÕµ‰rİÜçÚ÷Äï·$ ÍŸÑI¬ùø^ÎöÎDÿ|•p3ü!ş×ãíçñüÉ¿3ù÷XÅ›¶Ó”­É7& yrşÇ¤ê©øÓ£Ü öÇo”–{&qÚïó«‰·y0ãû)üiÅh¤ ˜ÙÿCü/ÇÿÒ˜HÆğ'ÿÎäß£+€Ü£ z’oú`BkòH>¹ô!²'?¢$~F'±ÕsŒî8;2XBß÷3‹ıL, ş—ãiL$ã?ø“gò/JÔ›|-¯½æ?ªşO]ŸdÀ°p-œí¸öñ½q=ØKÄâ9ş·Ì—Ùøşäß™ü{ô)˜Ù˜^sÿÒh+øîY;lB×«øZ;4’K¨şs
+unîÎÄ‰X@ü÷ÿàOşÉ¿h@³Àkí_š¹‡Rô*ô5FÏÒìÂip7– —$’×L, şûÆğ'ÿÎä_1Hx­ıK½ß'’Øp¶BûYFZœå1"cxÍ>6F*ÿ}ã?ø“gòï±J_k¼õfG:pıü±³œôâì¬ß§?Ú;ÿ}ã?ø“éÀ¯{W ’û—F_ıqŠ€³
+Úû94;p3~>¾zòü}ã?ø“gòïÑOÒ]“ ~‡5œM °[ÎJøMü‹?R|ßøşäß;r±çÓ›Wê àîœv 8“ÄŸ>Ì¤ùş¾süÉ¿¸ÖÎWÜ¿D úö•±õõ›øÓ‡™4_Àßw®?ùG€€ÛXÀÑ#şĞ£şä_Übkç«î_" ­#àNæ$ñ§3i¾€¿ï\ò/CÀÁÃ0ì üEÆp†aùGfÀÃ0Œü…€#3à†aFşBÀaL øƒaFşBÀ‘€™ ğÃ0#!àHÀL øƒj¿}óòzX`ğŸü…€#€2à	`¿j¾]¿ûãı‡×?_>¯kùğ‡ÿğ÷¨L EÀÁ€ş×¿wùUò-ö½t]Ëı?ü‡ÿ¸G&`(ü!xáûã[êléßøÿpÇ$`(ü!xø_Â8¶ëwášô^jãşğş#à¿‡‰ JH Kd%Ü{ÌÓwøÿwç?nãMèP*øCğ¶ë…Ø?|øøúãOŸ›ìºvµ½Xğüwä?î§	 8øCğò=øõó/_šì×ß¿¾ı¥{€ÿà¿#ÿp›'`(ş <qO±oáZğ‡ÿğwd&€"àà	`5ìï–÷®ß¯0ğşïÎÿã\îÆs€¤?+6$t¯
+şÀĞ½p(İÃõóU„ü‡ÿ»ó÷üõ®×ùôÏ¹üîg¹¿;zĞ}*ø@yÿƒ0¨İCüûøzğ‡ÿğÿÌü%z?óJÀPÿ	 H §âN:–î!õ=¾üá?ü?3½›Iv½ÎæÚŒ+%`¨ş€?ğTö¿t©ïñuñòøÃÿUñ¿|—­ƒÍòÿäü5­@{Ö€k×z“d ¥‚?ğ4ÛÊ‰ˆRw(^Æ‹Íêà?hï´ëYÑ-ü?9{ŠP2€RÁÀŸøƒ ZW Xğÿú®ëÏÁ,îø‰ êõ=à>§œå?§PIÀµ	<@©`p3üA !€Fı‰ÑbˆŸ Iÿsc0Â¯S¨­]µ–Ù)Ôš3µ“ZÉ^rH;?¥‚)‘¿Dú¤Å£wËqd‹ÿ(ÿq\æ!€ˆŸ{
+ üc»8Ÿãìlñ;âÿèªäS×³.¼Š€Ó˜À1´ƒÿÊx„?¥ÿ×.M|ï MÀ _üw@¹¹«õ† âç³e™Îƒğ>¯Ø3+àf5 àœ&p P˜Lš	xå	ì!à$¹ä™Àbş €|ğßQ ìãä§)ş‰ŸÏ@øçü9Û{1ÿgı×èÀµ<Ä×­×¢BWp-6C «I¼Ú–˜ wE€ñ=€˜?%."€lğ_I ¥Ñš¤ße!€ˆŸÏ@"4ö§‡ûÁg	ÿYBİ WšÀ)z	T³S&°ähyªµÇ¸Ö
+~„?/È~‚ ÒÀßK •üoƒ0ßÓï·:Cü| òÀ¿ÄÙÖ1÷*å¿ô!†™çÂ-'àZŞæ%àÒuôÖİq µJÀ+OàÓN¡æÆ|–?ZÂá)HÿPÏ¡’œï¹1¶(ˆŸ{ OüKœíå¿„ÿ<FdÓœ&›‘ j•€WÀğg/ş<E Å{v@©ÿ¹å½ÔjÂ M‚–ø¹· òÀ?ÇÙ^şKø€{H	 +L ï	öâÏSşµ½Qîn¿Ù(.«âOü”İÏ·#ş¹nn+ÿÉ_¸é ïğ¨"½'ğ‰ò­¹u :M Åø—ºX£Èr	¸öoåæ©Ä÷ZøOü´@¹Nènøçî¡…ÿä¯oÏMÀµnAO õšÄé>¯	|*î’X,:WšÈz´ŠˆÒgOÿ%¹ãyÄO_T?«r¿·˜¼ãîÛ³7¡—º½AÔ:	ßm· '¿J«4æ½¤õ«´¤¨å!†şÁ—Òç•h;£şÇû‰‚iwàˆŸëĞR'½•GEd³=şÏú€{àêh°:}”Ÿp¤İ£tª€+yoğñ¬~K"bF¼å¸¨}¹nHîsK"± ¥nNÿñ=h'bâç:]ôgGxd…g{ıŸñ·ÙËìsÇÇ%‚h¼	Öbù"LÜRğé	¢3¾Ÿ,àr¸µò§…‹šVò}¤r¯qÑjÿRšHsŸ[°ö=”öú_zUšÕã7ˆŸ]ºè¥ñîå‘åşÕÎöø?ë;nSW›¼£IÀzÿI­³Ó[Á°„*¿‰¸ÆŸ.zl€©|{–ú4÷/IÍ«İ|Ï"Ö(ˆŸòñÓ›³Z|´à¬„ï¸Í\\}I8ËIÜRQõV`8Û1×ä¢¶øô>š{î¬ºoZûs€Ñ(
+ˆŸß-#à$8ëµU‚³R¾#à6IÀ¹×Öh ÍJF:Ùp
+Õ~Ìµ¹¨=æÖÂGsÏEçJ{¿`<Zï§%~êÎ%kÎ®°u”³’¾#à6HÀé¤Õza¸öDÖH68[ì,¸hÁU+á£¹çÎªs¥½_Pû>ˆŸë8©±öÜ¿:{’¾#àOÀ¶Ö±5‚4±sÑ£1æ–ÂGsÏEçÊb¿ æ{9‰Ÿë<O’³+ ³œ•ô·p¶®°Ó¯8q¥ı>]Àµbç%z4ÆÜRøhî¹óèÀyt\wÁçÄøé9&»ñQc.!àpÖ¶ö~
+rÆo×†§è‘sïœäş%­Î•ç^ÁÕEñÓŸ³;sRÒo8³#üÒÉFÂï“ßÄĞƒİ*8©ĞÂgÅåçSü&~ÂÉüFÀ-.à´ÍJKc~Ÿü.Ôì<D\ÅïÕ;”Œ-~{ú€Ûx	l·e†ı>UÀ<æøıl¿Á¿Oñ‡€£Gê¿×#ü¦‡€{¼€ó^óôûTwò˜ã÷³ı#ü>ÅïíAÃ0Ã0l/Ã0Ã0†a†a†€Ã0Ã0Ãp†a†a8Ã0Ã0‡ÍÙoß¼¼^àş†a8À"~Õ|»~÷Çû¯¾|*^×ò=àşàş†&àH zş_~•|‹}/]×ràşàş†=HÀ‘ ü@ì_Œcl©ÿ±¥üÁüÁß£€G€b˜±€#ø%€Æ±]¿×¤÷Rğğ:ˆö`Gøä^ı–pï1OßÁüÁOzBÃ»°Nåx½Ì÷‡_üés“]×®¶üÁü÷À_º€'c˜Ã!À¾¿~şåK“ıúû×·ÿ¯tàşà¿şO(à1ŒS¨$ ÷ÀŸbß"œÃµàşàş'ğv¬€#¬üïªãë÷+Œøƒ?øï-@w/à1ìXGğK wÂ¹t×ÏWÒàşà¿¯ }Ê6†+àH >÷ú„qíâßÇ×ÇâüÁüÁÿ¤"†'àH ÿwı*ş§>Æ÷ú»6$30øƒ?øŸĞAÄ0Üáh%ÿK÷ú_w}×PƒY$‚'&`ğÿSñß±ƒˆa8Ğ2K09]
+®q|}—uxZğ?]€îTÀcN( ­²n4¬X÷l&¾¾+50øƒ?ø?µ€Ç0œP ÚåôT-¬Ğñßëhÿ0øƒÿ©øïVÀcØq.‡pò(Øl ²Z‚ÔğÿòÙª–ô?Æ>¾—ñ·JÀàşà_ö§ÃpqÅ•V£Ud@VâGÒÿ8XTÀş‡Ào‘À4ñßÕğÿSñç†	¸0ycr}N—gæ¤–ÿá;µ+`iÿö—Ïq÷P+	hâo‘€ÁüÁ_Ö«®'†!à
+x¦
+‹ö¤´ÿq°¨€[ıO—6jº„ñwY'0	ü=0øƒ?øÇÿtûbÃ”\:ysË†£H{	²ÕÿŞ`ü{üo	¢—Ÿi·0ÅÀËÿ•0øƒ?øËÄıÃÆ)Ôd/D$=''€,Oåüï9–& ‹
+¸æÏ©¶\òJƒ´5ş½'ò<0øƒ?øçı9Iğ![ŸâÇ°#O¡ÆÕŞl ²ê`İù?“ ,ï¡æn£qj¥•ş½ğ·LÀàşàÿWÿg
+øøÏtá0Ì@À¥ÔL òp%ÿg€E|çn¹ãnY:]zÒN`Zø[%`ğğÿ«ÿ#|mœ,:¡väcDj•àH ²Z‚lñ$XUÀ­ş‡kkŸKÉkGü­0øƒ?ø·u?W-à1ìxW«~gE ½ó¿'XVÀÒşç’×İ÷®†¿Gğÿ/"<Ã\O7ªW i/AjùoY·øŸ>—®ôœºoíä¥¿Gğÿ{ü{x‡aF{àZ–	{œå&ÜÖnÚ]°®€{üşä>ç­õ«x$ğ·NÀàşà/ÿéÂa˜€‹Œ×&Y ²\‚ìñ¿5XVÀ=şÇ¶V[nÖÀß2ƒ?øƒ[Œ^qÃ_BMŸ =€<– [ıoI K0-ş÷VÓá(¿E÷Aëşàşmş¯XÀc.ó”Ù d¹	·Åÿ‘=!°¤ÿé‰±»S}+ão€ÁüÁ¿ÿW,à1ŒS¨™%ÃÙ j}
+LKÄYP	ÿsÇı­:ˆRø{%`ğğ¯û¿jabˆ&\¨üfœÇ&\ÿ­_6ãìszÌü½0øƒ?øËÆO{À°c\<ñf7zœ“òß£–òß3Hùï•€ÁüÁ_6ş[ğv¼€“\:ôzuÊÌ¿ë $ü÷~…øƒ?øŸ‰¿wa8åC%H‰Û»öÆnüWIÀàşà¿_üÇ°ã—Pg–WX‚ı·WY‚ñÀÿñÿñçøaÇb˜/+lÂõß«^aùÿñÿñÇøaÇ¸ÙåCïS`ŞËŸøÿøÿ§ú¿;Fnã<şã?şã?8ÛNÀÍ.z/Azo ÆüÇü?Õÿİ1À°•ì?‰††U×qÛû    IEND®B`‚‰PNG
+
+   IHDR  p   À   „F^ÿ  íIDATxÚí½%·…'6L¸O HŞB‰2GV²‰’uàÌOâ‡ÓËŒunˆj4»ùS¿ä7@awz{ï-VÉî·¿÷é#³ıñó–ÙÀüwÆÃ03üÁÃÔìûú8<0ø€C@€?øáOF Íøşó/ÿøfÿüÛûøcğ·LğŒ?	$åûÛ?àÿá?n™şà0hÔ^ş¾g?ğü£óŸæL ğÿˆø“€@3¾—Ø¿,[õşƒş“Àœ	şà0HÒ÷²oÿÿù–|‚
+
+øşYøOs&øƒ$üIÀ Ç¤QüôønÃİç€?ü‡ÿ¸ÛN"ĞL'  |ğø“€I Rş—ßıäû]ÀşÃÜTÌ—s Ã0hÎÿã'«ÿğü³ò»vGŞ™í„ï 0h¾‡ïWş×®EñşÃÿ¬ü'	ˆ
+\Î¼ó0	@ªwş×ödEñşÃÿ¬üG@‘w ï¼‘LÚwUÚÙ÷Úuo¿á?üÏÎÜ$XBÍ=€9DBF Éù^úùÂøêßë‘6şÃğÏÈ˜3Àü=ñ'#€$}/ıl¹şğş#àÒüÁß0	@Ëÿ+ìËëÿıîshÿá?øgà?	Ì™@àşñ'#€F}¯µáü{ä6ÀğÏÀ˜3Àü=ğ'“ ´ı²èşÃğÎÿ·ÖäpõûqíîÿÀàŸ0hdéîÉïó}àÿá¿R®&ÖJQW»Ÿ†€èÁÿËoÿşfO¸Ÿï0	 ¯ÿKzğşKc¾Œ€³LŒÙ	„€ø«({qW÷?	+™õ6À5ßÍ—Pw«À!àr
+¸™àşÌà@şş¿ş~˜E2òäƒÿİ÷—œM»îéX¿€xË­}¢İ–PgXKÛZ*Íµ‰ŒvD Ğ,şZşg ˜ş§¨À­TĞê 
+P€{«è™ÖR}®ıÙR‰ÖîƒhüG ùãŸÁÿ§¤I yá úœRøKÆÎm\ÔNhm×
+.b³p* ÚØ#€âøÙÿ,(3wV@Ú‚4šÿ[8‹,]šYB(à¢&°ÖıŸ-¢¹ET¯ÊPü3 «û5Å¿…€ĞœÀ €bL ÏşKİQÿ·p‘ÄHxªÊEp‘Øˆ€»«¬Y?1¢øA ÙãŸM ~Z,ëeç?(şwœ•¸ü}øÛĞ¾èÊ¿Ì\ò ÿgxÔÚVœÃ æ1"ùØîüïíŸ_«ÑÙşPOİaë%€fh”Ø;
+ OüGÛpæ¿„ÿÛB½#‚eC@ø&°ñïwÈëD[VT&İŒèìkz…¡…€ËÄPüGû …‹8¥à£A ]D”†€OÀ.» ’À?š€{jÃ(.QñÏ& @¾Õ\Îoù‘X#t¶¾	lÇ71ŒöWÒ]I ÍL${>Óÿò»ß£
+¸ü³Uá"
+ ÖJhdüÏmhá?n@ÀÕf^xg!•ÀØ'ŸÄZ°çC|#ğGSDÔ~÷ô_’;Ú0+@#½™!“ zZÖÈıŞÉä‡pÏ!{º·'i½Ê	Ñ/ póãadéõoşhíå»ú=¢ ­‰çÿ-¹ÔZY¶Šÿ’‡²
+Ğ»Jz"½Î¯×ŞÄ0 xË}£K ì›O-}òtüÇÆÃhğñ^>’oÖIlV y
+ĞQîDpOK¨#}ày5c]BÀYâ/-àf}§ws_/y¨ÀÉV j}ò´‰üõ«@/ö–ª`EoÒ8çxI8!Ñ{"y¦¬7ÎÏ´!Ê»Œ³Uà$Æ18Å=p#äA@Èl`ípT@uú@S<{ùi	Xê{=_…d%®"ŠÏC$-¢ gxNÂ¢ñÑ‚³¼Ì~òê,ù%‚n\ÀIÜo£Ÿ`©gúQª?’ışôÄzË´cIZødpœõ\˜å¬”ïÛ.¡Î©ÏãÃg±>@ÀÉ>Ó«÷ñNE>š{î¬’˜¦À²x+€6g­ªÑš•[¯<³È[ FŸy8ëû¶obTÿ3€€R‰×‡Ÿ·x‹Æ˜a]¹Ò^2×n‡g=Et&'Õ×Q¶pŒø!é;ïBš½S²’×ŞŞ"òÇs¿åû,-ªWíğ¨PjïßÓšx	¸‘¾4‰œ­ÀÍø¾½€ğŞ„¹;ş#øI|ÜØ›
+¼f¾ÑøãyØÀ«ç!Ú³ácñùHöI6>jŒ%„óşğÿğ¸ñYc¤£û+pöeoŞÊ,bÔ{¨TnGñÆªğJœşTàô—–¢Tà¢ñ'Ã‰¹ıö:İj¹„šù'cIÆïí1HœÀãCìÊøÏ÷C„
+\Dşà÷Ş8ú¿=ıæêäÓÂyl½Gà»ğ¿3}‹ß~S¢GÇì¿—«À~S£D
+8fßøM¾Åo*pQNáa úşìÌğâg^ƒ@ƒ?ğâ'E³ïüéã0=4ñ'ÀüÁ?®ışşÃÇa8p·ï?ÿòo¦±G şøâÏ`ıø£™ ÀüwÆßÂ÷_¿|ıf¯C8ğ°ïoü€ìøc?€<ü¹ûI -?à;ƒ¿/şÙ}‡@‹&à—¿‡ïšâşøâÏ`]wN çûpÏø·şháÿôÄÏ5ÅÛËßÃw	¸Û÷2ù¾LkùşøâÏ`M×’ pzN
+\l¤å{)>_¦µüKÀW¾—m(ƒ‰DEşøâÏ`=×š p:N\ldá»f PÂ|îü?·¡'Ğ“€câÏ`-÷” Îø#àdœ4ş¸ØH:şßùnƒDü''LÀµï~òı®$àœø3ØGÀEÎVÀà€‹-€$ãÿ“ïwBÀmš€Ëœ<ñg°€›I ¸y§?.¶ ’Œÿ8ğpß¯ü¯]“ğ}×%€(ø3XCÀÍ& Üœ€ÓÂ[ IÅĞÃ÷+ÿk×$|''LÀWm¸ó¿¶)=Ls{8"àÏ`7“ póN\l$Cïü¯Êğœ4Ÿ÷-•vö½vS„2›p=ñg°¾€»K 8}7ƒ?.¶ ’ÿW?©]çêæ	øÊ÷ÒÏW’½ú·ã:n?Şø3X+şX' ğÿñ—¥Ÿ/‘yø_şÛq·y¾ò½ô³å:(7şL ÖŠ?Ö	 üÁgü5âÿágé{í:nã|çÿUò-¯$" åÆ·	ÀÕÿ»ú¼óµÚwÎò8{`üæÂşËâ¯åÿY|¯KÅÿ·‘N:®•ÿ~&Ã™HÀºÉ·Ö†óïmé§Zğ¸
+.Q@üwš ÔbÎİ}­ÿw”kÙ .şğ_­ønÃU›$Ú0M +BÔşÔHÊ»&àÿ[Hf)àzƒQvgÿ.€$4s-
+¬À®®†yï³xğß—ÿRş0îøTú^Ş€#ÿeïÒ“ßçû,+p+8üw™ ô®ÔV8èÅ¯€€ûëßşõŸov…y)ÚÎ÷Áÿ¼ü—Ş»wÕ†òÏÃ÷r)8…€‹¶„ºbõfOÓLî.!à˜ ôÄŸ–=@wÿ7‚€ğH ¸¿Š·+W
+ˆ«ûà^şk¾¨ÅÎòq(ç%â‘¶¼ÍŠ¶–
+Šf È.€"TPfÚ ½„Ú²ñ–
+®ÏÑÜê Ñ şz®÷>ğÏ%€´–àŸâşİ½j‡6¦gp(Šÿ£û:v
+@˜{	8ißÙƒ¥»«'hà?»4gÕÏšK¨5ìŸîƒÿyPöüœ; ‚€˜»ğGS iŸÑ@QÀµTi[³°Ò@£$±>ÛˆÁ˜üë‘© 8w@Dß	@ú(3w,„Ä^\!m UšÙ0UÀ­0ö8/ò¯oş¥‚âÜÑK`>ÉWsi),–FœW£Œ_é
+ĞÌjD·Ò8ÒÓ È¿¾ù—
+ŠsD!ÿ¨x@ÀÉÍ}Ñè8k­%àzN7Fp«M€³	8ò¯^ş%;w€çXm3/K¨ö}á!à4–=–F_#Ä€	X–	°ÔÓ <–PÉ¿zù—ìÜ³dêmß•$€q4³ñ?ÊøÑCˆX N¯;ú8/ò¯oşİ>€zwÀ¨ÿçúÎ$¸Qü#?ÎJ€îzˆª—;Oÿo”?Äÿ<àˆó"ÿúæßmp”­mèX$ ]ü½_Ë6ûØÄ˜€;ÇÏ	 ñŸ	0ù7oş%;w€ä,à©=ŸI êçÏşÙªpÒ¾ïx
+¾†ÕHü™íÆ/`òoŞü»åƒ¥;À:	·ŠˆÚï’şïÌŸ»¤z÷{×º§D[€î&à®bç€øïÿÁŸüË!…IÀ–Iø)ù^ıN ÒÙ„>#à<3´,ÍY	Ğ]ŸCùt¯ˆÿ¾ñüÉ¿8Á*Šy¬«(Wş àü—PGúÀóªTE@Ìõq¯€›áñÿ>şß]—ˆÿàOşEÀ9)èä‘€Æ+W’}`YşŸmN®7Âğ×‰Ÿµ>‘ŒÿàOşå1"ëğ‰Ë{ÿ’Ôg€ìÄÏì&V­%à‘qÀªì8‹Düÿ,"à¨€’=ò/š ĞğZû—46å€ô7ËzmÂ•¸9ñß‹½D, ş8‰øşäß™üË&Ê‰ˆ²ù|æ»Ù„;÷È‹£éÚ¥ÍYğGgìJ}ñß7şƒ?ù—=pò8ı¢M‘ÏİùU<–GÓ3Ìpv<’ŠÄßøşäß™Ï…@/|„µw‰w+®Î«@¡ıZœEÀùŒaŞ…ºFüòïLşåA¬¡ñRiíÍTàúùc(,+|’ßÅ&z¿1,ñ9Äßøşä_*pÆkçQf ’únÎJ`YÌ5–6}-Åğ÷ÿàOş¥g¼vî1ğzâ4N?PXô­g9#şÌğü?S#ÿ¦Í¿Ûo"¶~ `¤ê	Î¿·;'‰?}˜Ióü}Çø“p	ÖÎ#î_" }ú o}ı&ş¼O8–°ó5ğ'ÿ"à˜ àpTàˆ?Tà¨À?ùÇ€ D
+8ğ§şTàHÀÃ0#y	CÀaX`ûıı‡ÃÀƒÿä/” H 	|ÿõË×oöÚwşü'!à  øCÀwÚ ÿ·õ·p&€"àà	ÀÃ^ş¾gåüÇ÷èüGÀ-š€	 8øCğò½ÄşeÙª?ğü3ğ·`&€"àà	 Šï+´şƒDş#àKÀPü!¨>»©øéñÿÜ†»ÏøÿpK&`(ş ¼ğ?ÿ´ú^¶¡öàÿá?n›L İ{ À€·ÿÇOVÿá?øgå?nL EÀÁ€gß¯ü¯]‹â;ü‡ÿYù€Kº‡‰ Š€ƒ?$ Ïå»Vÿk{²¢øÿáVş#àoB'€2ƒ?$ o+_Œ}uú±v=Ò^,øşù€[à!H Ş¾Ÿı|a|ø_şÛq=ÊÆøşYù€K€	 8øCˆàûÙÏÒ÷Úuğ‡ÿğ·e&€"àà	 ¢ÿgìÏ×øÿpİ	¯–k×j ÍI Í5ƒ?ğT÷½Ö†«6Emüÿ,üÏ¿Şz?ÿıêËŸ®]ıßÑF@óÌ`àüA ]ûì¿:·¡ô¿ô½¼üá?üß3‰6@âšW&€ú øCØÿryî|½üóğ½¬?ü‡ÿ{æ¯·™d×ëìU™1J&€Ú ø@Ï{¯jÂ¢<y®Y¶şÃIÑ<Ãÿó×´íY¾û¿Ö{˜¢h÷ü! €Ş/EÂ]²»»7şğ?¯ ’ªxÎğçüµí)Â(Úi|ùƒ Š+€Fì¼œgÉ)â'Hb¯a«Ïwüçê&	X"hJh§Ìên&#€@üÑìâ'(o¢œBm­ªµTèÌN¡Ş9swC+Ù{’È*¯2ƒ©‘¿Fú+şH‹Ç	ÿş?ùI˜øC eş’±st	Uò ƒ©€ëY"à4°eğ<€GøSûóàÒÄ÷ \=¢ Ã÷Ìşg@ÄÏ˜H[FóVÀÍj@À š	8ò öp’\Š˜À@~øg@W÷kŠâçúÈjYxdÉº‡ÿ½şkTàZâëVkQ¡«¸Òí2€%ÀÓ$@ƒø;ñgU$‰6tøi±¬Gü\_ yŠĞÑ%l	ÿYBMP³¦(Â – -OµöØ·g@¹Ğ•™¹´{üÌ.€¬yÔÚV¯C3Ï…'àZŞæ)àfï	=‘a³Â)Ô0ÂŸL{ß¬şPï)Éšo^ˆø™S yâ?Ú†3ÿ%üç1"‰ğ™{	é™F–şäâÏ*èüBñlèê…è3ÂÀSÀ?ó gRÎ
+c	ÿp‹$à‘ šm h`ø“‹?« 	ü£	¸§6Œââg~dYÍÕà<n¡<@³Í" óòMb¸“] ÍT±z>Óÿò»ß£
+8â§ j­„FÆÿÜ†ş“¿>‘€gh¤'‹{`Üuá5w¤õhµß=ı—äN„6?ıı¿p¹ß;™|âî›Ğ%fÀŞXGÈ€“}•Ö"¼…AZ€FÙËwõ{DZÏ=ş[r‰ø[Àğ(Òëüzı·|=.ÙêHğ<AåQÚUÀÕú|4øx/IŠ7ë$&5v=¨DìñpÄOÿ*º„€³Ä_ZÀÍú€Kü2{ äuŒ¦8û*ç‹½¥*XÄ›tÎã9^Î"?ãT°î8›¥'1©Àm*à¤¯ç&èR÷`–Pe7·
+8kñ3ë{¤%`©ïõ|’•¸Š(~vŸŞœõÃœµ~™=. €ÓLˆ^ç'à"pÑJÀY
+M¡âõ_©~zb½å	Zâ§_:¢è×â¬”ï¸$	Xû‰ÙVÕÍÊÎ¦Ï½Ş.ˆ£l>—¬@X½L2NX¼€øoÿ¤Ô2ÂˆÑgÎú€K€­_npş{àZ±óoR\õ˜½k‹7ÍD¦ùÚí ~Æ=Á<Ú×Q¶pŒø!é;.xö˜a[½[:‰!àt±ó>¸ Õç–ÂGs¿åû,-ªWí ~Æp#}i9[›ñ8{Í°­>?Â&VÜØ›
+¼f¾}îù"o­å/ëø`-Ú³á³Küôì“l|ÔK¸dÎ*@d	¦»Ÿâ±êsOÑ#İçQ*pöeoÄÏû@¥*p;Š78—#üRÁTÂoŞÄĞ†]”
+œÆh7 x-?ïâ7ñNîà7nó
+\¤¥1¿y—nv*p»s¿sœn¥oñÛÊo\â%°lËıFÀí×çø½¶ß`„ß»ø€CÀQCÀ1ûÆïå*p`„ßTàpTà¨ÀQcößTàè[ü¦')à"†a†a¹6°ßßø8<Àü1Ãp$€¾ÿúåë7{í ğğÇ0GÀwÚ şøN0[MÀ‘ |ìåïá{ÖàşàşùÅDK(àH ~¾—Ø¿,[ğğÿ¯T1³p$€8¾¯ĞğğG¼a¦,àH ÊVüôønÃİç€?øƒ?øï^AÄ°­	ÀÖÿò»Ÿ|/ÛPûğğ*ˆ¶¨€#ÄI åOVÿÁüÁ?şÒøhÃ¶p$ Ÿ ZóıÊÿÚµ(¾ƒ?øƒÿDÃì	À)øÎÿÚ’FßÁüÁ?¯ ]©‚ˆa[ì#ø&€ÒÊ—ú^m®]´üÁüsà/='c˜Ã!@,ßÏ~¾0>ü/ÿí¸…„àşàŸÿ&ğÆ)T@ßÏ~–¾×®ƒ?øƒ?øï<Ç°m	 ¦ÿgìÏ×ğğßuaÛ
+8€Ÿÿ5ßkm¸jSÔ6€?øƒ|ºÊ6†!àH ®şËç6”ş—¾_İoÙğğ_W€fª bØvğçı‘f¾Wm(ÿ<|¿
+°–Auµşà¿ş«T1·¹ Š¸tQ®çLŸûÊªM«%`ğÿñÏXAÄ0(ÌÌY$ß×§{IÀàşà¿êÃpB(Êş©aÜb‘Xöşà Í3Ç0œP Šxˆ¡7D¨@Ì&°Ìø¯  Àü³âŸmaÛ	8‰ ó€¢MÏ ªé»E0ÕÆ?CÒğ_ÿLxÛJÀIŸ;”]¼i´AÛí`Šÿøÿøo-š1l{7³£' iÍÊ,ü÷£ş×î×
+¨Vü±ÿàşà?æ?Ãœ\–
+–…ïtÖÎŸmÀ¤¹“Åğÿİñ÷< †a8Eñ]ÀYÏ&µıÌ¶ü›9ƒ?øï.@½``Ø¶§P5EP†Ó_ç é½º§]wşym„îíşàşº§g9Ø€a†§PË6€<ÅÏ–‰[y«HöØË'…¿eğÿöU”è“yÛRÀ]½Œ8Sõªö2å,	àîeĞ³¾{úşàşùğ—Ş>ƒ€Ã0ÅÇˆÔÄÖÈÀôØGÖ2“í*³÷«{ï~¿{g6ü=CşàşıâÓ{aÛ¸»Ùïl ² Oş÷$ Ë°´ÿw3ã,ø{$`ğğ™À#à0ÌéA¾O÷F@Òş{=ˆ¸å¾«ßŸö³Xo>Ï–€ÁüÁ¿/F˜Àc{àD¯€³Ş„Û¨î€õXÚÏ÷'Jûo‘€ÁüÁ_>ş#à0,P®G E¬À&€lˆÖ¾É‚¿×ã+ÀüÁ?ş
+†!à:÷ÀµIë%H)ÿ½–`¤¾Ë«ú ÉŸˆşƒ?øïŒÔ	<†!à:7²FZ‚”\3àYÿ=ŞI¨¿eüÁüçã¿×R6†m¿„ªD­– ¥ƒ¨õÌ¨ÿOÏfŠî„şàşÏÏ²‹¶‡Ã8Ä 4còÜ„+í¿÷kÀ$>#ş^	üÁüõâ§U0l['Yòô.Ô3`)ÿ=€–ÿ•PğğÏ1Ç°íœäÒ¡×¾Iñæ€¤ı÷Ñàşà¿şì}Ã°@.Ó¤ÄwGK øƒ?øï?âÃ,¡,FZ‚ìıîhK0Ù6şâ?şãÿŞşsxÃ‚bè/Ñ6áJøï¹	:ÓşüÇüßÛÿì`Ør§P3 Le|üÇüÇÿÌşgÇ Ã¨À%®À1ƒÇüÇü§‡aTà¨Àá?şã?şSCÀaX—ıİõ=m@L    IEND®B`‚‰PNG
+
+   IHDR  p   À   „F^ÿ  IDATxÚí½®$7…o¼XLàÀá<~'Îm´‰£6Û'ñëÎúÛØr£~ôCòÒ× 1Ó=5İÔÑyDIUÿòİ·ÊöÇë£²?øïŒ?†a6f$0øƒ?†¹Ù?şôíeàÁüÁ?0hÆ÷ŸùõOûÇß¾ÿşüGÀ-“ÀÀü3ãOF YùşñÇüá?üGÀ-“ÀÀü³âOF Ú§¿/ß«ŠøşÙùOüÁ?#ş$`ĞŒïGì?­Zõşƒş“ÀÄğÏ†?	déû±ÿ{ı™|’
+
+øşUøOüÁ?ş$`ĞcÒ8¼züoÃİ÷€?ü‡ÿ¸ÛN°"ĞL'  ´xGüIÀ$ +ÿ¿ıäû]ÀşÃÜTÌWs Ã0hÎÿ×«ªÿğü«ò»vGŞ™í„v ƒ?	4ß†—ïgş_}–Åwøÿ«òŸfD *p5ğÎ[HÀ$ «6Üùµ'+‹ïğşWå?Â€@ˆºxç=ˆ$`€Õ¾«£½û~õ¹Úoøÿ«ó7I –Pk`‘€@v¾ıüÄøìß^ŸgÚøÿÁ¿"ÿI`b?ø+ñ'#€,}?úÙò9øÃø€+K ğş$`€—ÿgØ?ÿıË×ÔşÃğ¯À˜˜@àşñ'#€F}¿jÃûûÌm€ÿà_ÿ$01Àüø“€I Şş?Yvÿá?øgçÿGkr8{ÿúìîÿÀà_0hdéîÉï÷ëÀşÃ§
+Ü•X;Šº«ëI`ˆüÿùÛ¿ÿ´'Üß¯0	 ®ÿŠ%=øÿ­1_FÀE&ÆêB@üU”=‰¸³ëÀŸ† Ê•Ìz„¢ğÍ÷ğ%Ôİ*p¸šn&øƒ?3xŞÿÏ¿¿,¢ù Òà÷ûGÎ–İ÷t	¬_@<‰åÖ>ñî‹K¨3	¬¥m-•æ«‰Œwd Ğ,ş^şW œş—¨À­Tğê 
+P€{«è™ÖR}¾ú³¥íİÙø Òã_Áÿ§¤]I ©pG }-)ü-cç6.k'´¶k—1E¸Poì@y|¯ìT™;+ oAšÍÿ-\Ä ¶® Í,¡fpYXëşÏÑÜ"ªWå?(şĞÙõâ?B@xN`@9&ïş[İQÿ·p™ÄHxªÊep™Øˆ€»«¬Eß1£øA Åã_M ½üŒXÖ«ÎPüï8k=6p0økøÇĞ¾èÌ¿Ê\RÆÿµ¶'ÀÜF¤^Ûÿ½ısÄ7jCtuä…ÔÓGwØªĞŒ Ír{G¤Ä´ïü·ğÛS¨wDˆL`mÛÿŞ1p€T'Úª
+ cÒ­(€ŞıomC¯0Œp•ø Êÿh´pç|<´«€È’Àpã	X)àª ü³	¸§6Œâ’ÿj¤­æzp~ËÛˆ\5@g;¡M`;>‰a´TIw%43‘ìùNşÇkîŞgp#øW«Âe@­•ĞÌø¿·¡…ÿ¸w5sTà„Ucœ}kMÀÊ›øfà§ˆ¸z¯ôß’;Ú0+@3=™¡’ zZÖÍÈıŞÉä‡p÷!{º¶'y=Ê	Ñ/ póãad©z
+ƒš?^{ùÎŞg Wâ¹ÇÿH.µV–£â¿å!†ªô®’ŞÂ£LóëõŸ'1 Şrİè {àæ“@KŸ<Æÿ±ñ0|ÔËG–â-:‰Í
+ ¥ åN÷´„:ÒÊ¨«è.k7ë;¸›ëzÉCÎ¶qÕ'O›HÁß¿
+¤|°·U+ƒx³®À)îãe!à"„Dï‰ä™>ˆŞ8?Ó†,Ï2®V³ÇTà÷Àa³µWÀQõéOñ¬ò=Ó°Õï*…%®2Šå!’QĞ3”“°l|Œà,³Ÿ<…:K~‹ ƒ€pA 7ÆÛì'ØFªç‚~–êe¿?İ±>ò­b,YŸ
+Î‚³ÊU€YÎZù¾íêl€°ú>1|5ëœí=½zo_áôWFáã¹ç.*‰y
+¬ˆ§xs6ªíY¹Uà™@fØ1zÏÃYß·}ƒ¥úŸé ÜXĞ°J\¸>üÔâ-1#ºrå½dîİÎ*Et%gÕ×Y¶pŒøaé;ÏB5š½SŠ–×Şêƒù£Ü¯ù<Ëˆê•G;Jïı{^“ •€éëL“ÈÙ
+ÜŒïÛõ&ÌİñÁÏ2à#àÆT šùfãò°ª§íÕğ‰øşŠ‡ ,û¤=ÆB¼ü¿ÿ¦¸ñYc¦£û+pöUoê
+e1ªŞjUÛQ¼±„j¼§ÁŸ
+œÿÒR–
+\6şT81·£ßªÓ­‘K¨•Oq2–lüŞşƒÅ	<1ä®|€ÿ|?d¨Àeä~ï]£oñ[é7§P'ïÎdkì=ÿÜı€ßø]Ñè[üVúMˆ
+8³oü^®FøM
+8*pTà˜}ã78ú¿©Àe9…‡!€èCø³3Àü‰Ÿua ş  Àü‰Ÿ8”Í~øñ§o/# ÅóÇñüÁü‹¬ÃGîöıç_~ıÓ<öÀ-şL Ö?	 üÁgü#}GÀ‘€§|' Åò'& uøs÷I -/ğÏ€Á_‹uß!Ğ¢	øÓß—ïâşhñg°®€{º÷ŒëËÿ§ß ~î!Şp$à.ßÉ÷Ó¼–á& k
+¸Ñkp6Î
+\nå;<ìû±G2Y
+şhñg°€›¸yg‰?.· Šò=p$à¦Mwş¿·Á‚X;ò'şL Öp=b g/à¬ñGÀå@Öñ”k¸ğÕo?ù~×pMü™ ì)àfD.\ndÿ=Ç)nÑ||!à4üQâÏ`%pqø#àr *!Üİ†—ïgş_}fáû®K Yğg°†€‹¸4}AşÕ
+ "=p›%à³6Üùµ)=Ls{82àÏ ‡€CÀUÏ¿•Ä›e8Ä°i~ß·t´wß¯>ç¡Í&\%şL p8\õü[M¼]Åÿ«•/ßIÀ…ğ™ïG??“ìÙ¿½>GÀÍóG?€µâOt ğßëØyåÿÙ¿!à6OÀg¾ılùœ T& kÅŸè şà¿3şñÿÌ÷«Ïp'à;ÿÏ’ïñóß¿|EÀ9ò'
+ÿİ& gÿïìûŞ?»úÍYWO ŒßZøÃ[üUş[Åÿ‘Nz}vü÷w2Ü‘‰ì›|¯ÚğşŞ¢#ıt<Î‚KÖÿ& W1çîºÖÿ;Êµê	 Wøo¿Wü¿[¶ŒÿÓ:#ÄÕŸIy×Üâÿ“E¸Ş`T]ÀEà¿Ë '	Í|–…?Q	`Ww‡ùş–"şkùo½ôûÄ§³CÀ‘€ÿ²wéÉï÷ë"+p+8ş»L zW®V8¨â* àşçoÿúÏ·O;Ãü( Ş¯ƒÿuùï±wïıóãŸg×–pÙ–PWLÀ£şÏìiš©Àİ#€øÓ²èîÿfŠ€€û«x;qGÌÏ®ƒÿuùïuø¢¥²xv¹€kQìO	Ø3PT@*(3m°^BmÙxK×Ççìnõ
+Ğh ?×{ø×@^Kğ-ËÃù÷cdù«EåWp
+”ÅÿÏ¿¿¬§; ÌUÎÚwö`ùîÁêI øÏ.ÍEõ³çêöO×Áÿ:¨zş…@âÈ  fÁ.üñ@ŞÁçî÷œ­ àZª´-·YXiàQ²Ø_mÄŒ€`LşUä_*(âÈè;È_ UæN„€°Ø‹!$²M ¬*@3æ³
+¸&ÀÙnçEşÕæ_*(âÈ& XÓ$_Ïd¤xˆXBp^\Í2~­+@3K¨ÜJàLwƒ ÿjó/qd!ÿ¨x@ÀÙÏ}Ùè¸hí%àzN7fp«M€«	8ò¯_ş%‹;@¹vöİìáĞô…BÀy,ÿ*–F#Ä€	X•	°Õİ K¨ä_¿üË wÀ,™zÛwæ	`\ ÍlüÏr~ô"×€SÀëN€³ŞÎ‹ü«Í¿ÛPuŒúLº­m¸#7	x\ÀâŸùpQt×CT½Üyú£ü!ş×™ g¼ùW›·ÀY:ÀJ@´¶¡g`‘ |ñW?–mö¶!ˆ1÷{” â?`òoİüKw€å,à©=ßI êçÏşÕªpÖ¾ïx
+ş
+«‘ø3ÛŒ_&ÀäßºùwË	Zw@tnWï-ıß™?wIõî}×º§Ä[€î&àÎbr@ü×Æğ'ÿrˆÁ¡Fpd~J¾gï	@>›Ğgœâ0CËÒ\” İõ>”O×Fñ‡ø¯ÿàOşEÀVQ,È]E9ó§_Béå	T« Š€˜ëã^7Ãâÿ}ü¿ûÜ"şƒ?ù'RĞÈc=  W®,û ²ü?Ûœ]n„?àï?¯úÄ2şƒ?ù—Ûˆ¬Ã[$.õş%«ï$ Å‰ŸÙM¬^KÀ#ã€%TÛ=p1ˆøÿÕDÀQ%ÿ*ò/š Ğğ^û—<6å€ü7Ëª6áZŠÜœøïÅŞ"ÿÇœEüòïLşeåDdÙ|>óÛlÂ»åFÄÑtïÒ¿ç‰,øã3v­¾ø¯ÿàOşeœ€@ŠÓ/ŞäùŞÅy4½ÂìÇ#«X@ü×Æğ'ÿÎ|/èxà3¬½[<[quşD
+ïßğâ,N3†yêñüÉ¿3ù—±t„ÇC¥½7;RëçOd ˆ¬ğYş›èucØâ{ˆÿÚøşä_*pÁkçYf ’ún.J`EÌ=–1}mÅğ×Æğ'ÿR^;WÌ TwœFÀùŠˆ¾õà,§ sÄŸ¾€ÿW*päß²ùwûMÄÑ7 ÌT=AÀé+p»s’øÓ‡™5_À_;ÖÀŸü‹€+°vqÿè»oô­ÖoâÏ÷Ó%ìºcüÉ¿8f ¸…8â8*pàOşEÀ1  Q£Gü©À?80†€Ã0ÃÈ_J#c8KlÇx`ğŸü…€#€2 à	 ïUùÿÁ?+ÿp‹'`(ş ğ6Àÿõ|GÀ-œ€	 8øCÈà;â6À Ê €?$€b¾ƒ?ü‡ÿä/” H Å|_¡ğü³ñ·X&€"àà	@µ§ªå•yoüÿJüGÀLÀPü!¨ÚÕâOïüá?üGÀm—€	 { øCPûoñøÿp[&`(ş ª¶¡²ïğş+}GÀİÃùpğ‡6(—Åv÷şÃµï¸Â›Ğ	 Ì`à	@mÇcŸùxõyöıbğü³ó·À)B(ş Ô¾ßùöoY6şÃğ¯Ê\ñL EÀÁ@ßÏü|úüá?üGÀm™€	 8øC¨èÿï_¾–öşƒşo'àÎ~ÈûgW ÍI ­5ƒ?ğtíûUÎÚ”µğü«ğ¿zşúèuşıïg?şôÙÙÿm´ÎşÀĞ}åçê³«jPÿá?øWäõüeÚ ‹ÏT	˜ ª ğ‡°+şw¢áøçÙµàÿáÿùëc&Ùõ:{VfÌ–€	 ¾ şÀĞóŞ«aqvøÃÿ¬ø·
+æ^şïœ¿¦hÏğİÿŞÃ”…@»Ï`à	 t-"î®{U€m€ÿ ËŠçÿwÎ_Û"ÌB f0ğGËP^4bGÿ?ÿş²ˆ6?@³¾¿sv”ÿœBİ$[Mkí4ƒY]ÀÍ$`È‚?}@üD eàM–S¨­Uµ–
+]Ø)Ô;gîNbx%{%‰¢ğ*3˜+ò_‘şŒ?Öâ1CC åÂ¿‚ÿOc¾B&~æ@Õ„¿eì]Bµ<À*àzÖ…³8ü3àş\ıyGpkâ«' ïØ#€òø^Ùÿ*ˆø™S yÒlşÏ
+¸ÙC¸$À3gÀ
+gÉ¥Œ	¤Ã¿‚ :»ŞSü?×@Q[®8kÅÿ^ÿ=*p-7ñ•UàZTèê®…t»`‹ğ4	ğ şNüYU Yâ_M ½üŒXÖ#~®/€”"tt	ÛÂ–PTà"‚©" eÀ– å®ÖŠ=p+qT[ ùW™K»ÇÏê(šG­mUb˜¹/\:×ò,0¥€›¼g$T ¬2ƒYáj‹áO¥½oÑÈÿ¨§î°U	 âgM¤Ä´ïü·ğŸÛˆNÀwdî%P¦{E`øS‹?« cÒ­(€ŞıomC¯0ŒpÄÏúHqOÊYalá?n‘<@« jñgd6÷Ô†Q\²âOü¬/€"«¹œGÀ-”€GhµY$`şF¾£I,wª ™*VÏw*ğ?^s÷>«€#~jPk%43şïmhá?ùë;ğl ÍtgqÅ FÀ'±şDsÇJ EVqõ^é¿%w2´ø©÷ÿLÀeä~ïdò‰C¸ïØ„n1Vo`!?ÎöQZ#üÉğkše/ßÙûŒôJ<÷øÉ%âgn7Â£Lóëõ?òFô¸bK¨#I@y‚JQÚUÀ]õùhğQ/YŠ·è$f5vÔ"ö¨ñS_E·p‘ø[¸Yßp…fï€TÇøgÚ€€‹¯)ìmUÁÊ Ş¬+pŠûxY¸ˆDüÌSÁºãl•
+œÅ8¦·©€³¼ÊMĞ-¤îÀ,¡Ún"npÑâgÖ÷LKÀV¿«|R”¸Ê(~vŸjÎªÆ°g£f€K(à<¢jà"àt.£\¤ğñ*ª›øZõûÓë#OĞ?uèŒ¢ß‹³V¾#àŠ$`ï;fGUS<+¸˜>Wİ½İ:gÙ|nYˆz˜eœˆx* ñ3ßşI«	d†-£÷<œõW G?0<:	 àô{àZ±S‹7+®*fïŞâÍ3‘yş†w;ˆŸyO0öu–-#~Xú€K€3ì¨b['1œ/vêƒV})|<÷ëD>Ï2¢zåÑâg~7Ò×™&‘³¸ßp‰°j†õı6±"àÆT šùZô¹òAŞ^Ë_Ññ!Z´WÃg—ø©ì“j|ôK¸b.*@T	¦»Ÿâ‰ês¥è±îó,¸
+{ÇªŠ7âg} V¸Å
+œä¿U0µğ›'1´a—¥ç±Zñ Õòó.~?áä~#à6¯ÀeZSøÍ³tÛ°ËPÛ«ø]ãt+}‹ßQ~#à
+/U[fÈè7n¿>Çïµı#üŞÅo
+Ù7~/W#ü¦‡€£G
+³oü¦Gßâ78KGÁ0Ã0«e€°C'^àşàa†€#ò½jğ(†aGÀwğ|ß³†p$€¾#ÁüÁŸ
+"†!àH Å|ğğG„bPÌ÷Ú şàşˆ7Ã	@·$ÑòÊ¼´şàşåEÜ*DÛJÀ‘ t3Û™øƒ?øƒ?D[\À‘ ò$ «øƒ?øƒ¿b¸Ã0‘€#h(¾ƒ?øã;DCÀ‘ 
+Î~w÷üÁüõ±s¥
+"†m±'ğê{æãÕçÙ—[ÀüÁ?şÕ'ïÆ!@:ßïü?û·,$ğÿZø#à0l‘S¨$€¾Ÿùùô9øƒ?øƒÿÎxÛVÀ‘ júÿû—¯¥ığ½ ­>Ç°m	@çÿ•ïWm8kSÖ6€?øƒ~ºÊ6†!àH )çÕgWÁôı{ÀüÁüwª bØvğÿ÷Ùf¾ïŸÿ¼»62¨®–€ÁüwÂ•
+"†!à6@—.Z‚ë»˜~YD›VMÀàş;â_±‚ˆa8Pš%˜'ßß¯{PEX-ƒ?ø#@ëLà1g€²ìß°J fÀ-–)UOÀàşĞ:xCÀ Œ‡z@†
+Äl«Œÿ
+üÁ¿*şÕ&ğ¶€³:O({ĞTPOß#„§7ş’.øƒÿªøWšÀcØVÎ:øÜ	 êâÍ£Şş{SüÇüÇÿhÑŒaÛ¸»x\6œ@^Kş+‚ç¨ÿW×{Ô(şD‹ğğó‡abW¥‚á»"€ÎÚûwG'0kîTñüÁwü•À0ç(Ş²¸èÙ¤·ŸÕ–+'`ğÿİ¨ú †m{
+ÕSU8ıõ$Õ¡{ÚuçŸj#toŸ(0øƒ?øû>Åa[ŸB=´Ñ ¤?wBl4xFn$n	ä­"Y±—Ï
+ÿÈşàşí«(Ù'ó¶¥€;Ş™ ¤pgşWJ Wş?µ¡uFşàşàßê¿õö†9ŞFäJlLÅ>²–™loPQÎŞÏ®½{ÕÖŠø+nCşàşıâS=Ç°íÜİìw6 EĞ'ÿ{@äØÚÿ»™qü	üÁü¿7™À#à0Lt#ß§k³
+ kÿU7"n¹îìıÓ~–èÍçÕ0øƒ?ø÷ÅÃxc\c€èpÑ›p[Õ]ˆ[û¯|~¢µÿ	üÁüíã?ÃUàzPÆ
+Üh¨Vhí›*ø«n_şàşùW`0×¹®%HF/AZù¯Z‚±ú-UõÁ’?ığßÿ¬xCÀundÍ´i-¸”3àYÿÏ$ôÆ?²‚şàşóñ_µ”aÛ/¡zÑ¨%Hë ½3êÿÓ½™²ûŸ!ƒ?øƒÿó½ì²í!Æ01Í˜”›p­ıW?Ìâ;ªà¯JÀàşàï?£Ú€aÛ
+8Ë’w¦g¡V˜[ù¯L ^ş++¡àşà_caÛ8Ë¥CÕ¾Kñ¦@Öş+E4øƒ?øïƒ?{ß0,‘€«´iñÛÙ@ÅÀşàş{ãxÃ°K¨#Ë‡™– {;ÛLµ¿øÿø¿·ÿ^À°$‡zÅK¶M¸ş+7AWÚ?‚ÿøÿ{û_[îjeT©Œÿøÿø_Ùÿê`¸Â8fğøÿøÿTà0Œ
+8üÇüÇ*p8ë²ÿxZQŞô:    IEND®B`‚{
   "scriptConfig" : {
     "offeredQuests" : [],
     "turnInQuests" : [],
@@ -40969,7 +41124,7 @@ function update(dt)
       if not self.lastGreeted[target] or (now - self.lastGreeted[target]) > 60 then
         self.lastGreeted[target] = now
         self.greetTimer = 12.0
-        npc.say("Perdeu ou teve sua nave apreendida? Fale comigo [E] para o Seguro de Naves!")
+        npc.say("Teve sua nave apreendida pela FederaÃ§Ã£o? Fale comigo [E] para liberÃ¡-la!")
       end
     end
   end
@@ -41264,8 +41419,8 @@ end
     }
   }
 }
--- SpaceBound: Soldado GalÃ¡ctico de Ronda do Acampamento e Cidade do Planeta Inicial
--- - Modo PacÃ­fico (friendly team 1): faz ronda contÃ­nua pela cidade/acampamento e ataca monstros selvagens da natureza!
+-- SpaceBound: Unidade Exterminadora T-800 de Ronda do Acampamento e Cidade do Planeta Inicial
+-- - Modo PacÃ­fico (friendly team 1): faz ronda contÃ­nua pela cidade/acampamento e abate monstros selvagens da natureza!
 -- - Modo Alerta (enemy team 99): persegue e atira em jogadores procurados (wantedStars > 0) â€” facÃ§Ã£o separada da natureza!
 require "/scripts/vec2.lua"
 
@@ -41285,13 +41440,13 @@ end
 
 function interact(args)
   if self.alertMode then
-    npc.say("RENDA-SE EM NOME DA FEDERACAO GALACTICA!")
+    npc.say("ALVO PROCURADO DETECTADO. EXECUTANDO PROTOCOLO T-800.")
     return
   end
   local lines = {
-    "Soldado Galactico em ronda! A Central de Teleporte fica no centro da cidade.",
-    "Mantenha a paz na cidade! Qualquer roubo ou ataque aciona a Policia da Federacao.",
-    "Estamos protegendo a cidade contra criaturas selvagens da natureza."
+    "UNIDADE T-800 EM RONDA. CENTRAL DE TELEPORTE LOCALIZADA NO CENTRO DA CIDADE.",
+    "PERÃMETRO SOB VIGILÃ‚NCIA DA FEDERAÃ‡ÃƒO. QUALQUER INFRAÃ‡ÃƒO ACIONARÃ HORDA DE EXTERMÃNIO.",
+    "SISTEMAS Ã“PTICOS ATIVOS. ELIMINANDO CRIATURAS HOSTIS DA NATUREZA NO SETOR."
   }
   npc.say(lines[math.random(1, #lines)])
 end
@@ -41359,7 +41514,7 @@ function update(dt)
       npc.setDamageTeam({ type = "enemy", team = 99 })
       if self.sayCd <= 0 then
         self.sayCd = 10.0
-        npc.say("SUSPEITO PROCURADO AVISTADO NA RONDA! ABRA FOGO!")
+        npc.say("ALVO PROCURADO CONFIRMADO. UNIDADE T-800 ABRINDO FOGO!")
       end
     end
     self.alertTimer = 14.0
@@ -41374,7 +41529,7 @@ function update(dt)
       npc.setDamageTeam({ type = "friendly", team = 1 })
       if self.sayCd <= 0 then
         self.sayCd = 10.0
-        npc.say("Suspeito perdido de vista. Retomando ronda no setor.")
+        npc.say("SETOR ESTABILIZADO. RETOMANDO PATRULHA T-800.")
       end
     end
   end
@@ -41406,7 +41561,6 @@ function update(dt)
     return
   end
 
-  -- Verifica degrau (sobe 1 bloco) ou parede/abismo
   local dir = self.patrolDir
   local wallLow = world.lineTileCollision({ pos[1], pos[2] - 0.8 }, { pos[1] + dir * 1.4, pos[2] - 0.8 })
   local wallHigh = world.lineTileCollision({ pos[1], pos[2] + 1.0 }, { pos[1] + dir * 1.4, pos[2] + 1.0 })
@@ -41444,12 +41598,12 @@ function engageTarget(pos, targetPos, dt, isPlayerTarget)
   end
 
   if self.fireCd <= 0 and dist <= 22.0 then
-    self.fireCd = isPlayerTarget and 0.95 or 0.75
+    self.fireCd = isPlayerTarget and 0.90 or 0.75
     local muzzle = { pos[1] + dir * 1.1, pos[2] + 0.4 }
     local aim = vec2.norm(vec2.sub(targetPos, muzzle))
-    world.spawnProjectile("blueplasmabullet", muzzle, entity.id(), aim, false, {
+    world.spawnProjectile("firelasershot", muzzle, entity.id(), aim, false, {
       power = isPlayerTarget and 10 or 14,
-      speed = 54
+      speed = 56
     })
   end
 end
@@ -41457,12 +41611,13 @@ end
   "type" : "federationpatrol",
   "baseType" : "outpostcivilian",
 
-  "displayTitle" : "Soldado GalÃ¡ctico (Ronda)",
+  "displayTitle" : "Exterminador T-800 (Ronda)",
   "damageTeamType" : "friendly",
   "damageTeam" : 1,
 
   "identity" : {
-    "name" : "Soldado GalÃ¡ctico",
+    "species" : "glitch",
+    "name" : "Unidade T-800 (Ronda)",
     "gender" : "male"
   },
 
@@ -41481,9 +41636,9 @@ end
     "override" : [
       [0, [
           {
-            "head" : [ { "name" : "peacekeeperhead", "parameters" : { "colorIndex" : 0 } } ],
-            "chest" : [ { "name" : "peacekeeperchest", "parameters" : { "colorIndex" : 0 } } ],
-            "legs" : [ { "name" : "peacekeeperpants", "parameters" : { "colorIndex" : 0 } } ],
+            "head" : [ { "name" : "t800head" } ],
+            "chest" : [ { "name" : "t800chest" } ],
+            "legs" : [ { "name" : "t800legs" } ],
             "primary" : [ "npcassaultrifle" ]
           }
         ] ]
@@ -41492,19 +41647,25 @@ end
 
   "statusControllerSettings" : {
     "stats" : {
-      "maxHealth" : { "baseValue" : 180.0 },
-      "powerMultiplier" : { "baseValue" : 1.05 }
+      "maxHealth" : { "baseValue" : 185.0 },
+      "powerMultiplier" : { "baseValue" : 1.08 }
     }
   }
 }
 {
   "type" : "federationsoldier",
   "baseType" : "hostile",
-  "displayTitle" : "Soldado da FederaÃ§Ã£o GalÃ¡ctica",
+  "displayTitle" : "Exterminador T-800 da FederaÃ§Ã£o",
   "damageTeamType" : "enemy",
   "damageTeam" : 99,
   "levelVariance" : [0, 1],
   "dropPools" : [ "money" ],
+
+  "identity" : {
+    "species" : "glitch",
+    "gender" : "male",
+    "name" : "Exterminador T-800"
+  },
 
   "scriptConfig" : {
     "behaviorConfig" : {
@@ -41514,11 +41675,11 @@ end
       "attack" : {
         "default" : {
           "default" : [
-            "PolÃ­cia da FederaÃ§Ã£o GalÃ¡ctica! Renda-se agora!",
-            "Criminoso localizado! Abrindo fogo!",
-            "VocÃª estÃ¡ preso em nome da FederaÃ§Ã£o GalÃ¡ctica!",
-            "ReforÃ§os da FederaÃ§Ã£o chegando na sua posiÃ§Ã£o!",
-            "Pare imediatamente ou serÃ¡ abatido!"
+            "ALVO IDENTIFICADO. INICIANDO EXTERMÃNIO.",
+            "UNIDADE T-800 DA FEDERAÃ‡ÃƒO. RESISTÃŠNCIA Ã‰ INÃšTIL.",
+            "INFRAÃ‡ÃƒO DETECTADA. ELIMINANDO AMEAÃ‡A.",
+            "TELEPORTE CONCLUÃDO. TRAVANDO MIRA NO CRIMINOSO.",
+            "SEM FUGA PERMITIDA. PROTOCOLO DE EXTERMÃNIO ATIVO."
           ]
         }
       }
@@ -41529,9 +41690,9 @@ end
     "override" : [
       [0, [
           {
-            "head" : [ { "name" : "peacekeeperhead", "parameters" : { "colorIndex" : 8 } } ],
-            "chest" : [ { "name" : "peacekeeperchest", "parameters" : { "colorIndex" : 8 } } ],
-            "legs" : [ { "name" : "peacekeeperpants", "parameters" : { "colorIndex" : 8 } } ],
+            "head" : [ { "name" : "t800head" } ],
+            "chest" : [ { "name" : "t800chest" } ],
+            "legs" : [ { "name" : "t800legs" } ],
             "primary" : [ "npcassaultrifle" ]
           }
         ] ]
@@ -43229,22 +43390,28 @@ end
 
 function module.update()
 
-end-- SpaceBound: Despachante SERVER-SIDE da PolÃ­cia da FederaÃ§Ã£o GalÃ¡ctica (Carro Voador + Horda + Drones + RobÃ´s)
--- Roda no WorldServer de todos os planetas! Garante spawn real em multiplayer com facÃ§Ã£o prÃ³pria (enemy team 99),
--- totalmente separada dos monstros selvagens da natureza (enemy team 0/1) para que monstros da natureza ataquem policiais!
+end-- SpaceBound: Despachante SERVER-SIDE da Horda T-800 da PolÃ­cia da FederaÃ§Ã£o GalÃ¡ctica (Teleporte + Zona Marcada)
+-- Regras:
+-- - SEM carro voador! EsquadrÃµes Exterminadores T-800, Drones CaÃ§adores HK e RobÃ´s Exterminadores TELEPORTAM
+--   a poucos metros (6-13 tiles) do jogador com flash carmesim e som de teleporte!
+-- - SEM fuga por tempo! Uma Ãrea de Spawn Policial fica marcada no local da infraÃ§Ã£o com farol carmesim pulsante.
+-- - O jogador deve sobreviver e eliminar TODA a horda para limpar seu nÃ­vel de procurado.
+-- - Em 5â˜… sÃ£o 3 ondas progressivas de Exterminadores T-800 + Drones HK + Drones Pesados + RobÃ´s Exterminadores.
+-- - Ao matar todas as ondas da horda (incluindo todas as ondas de 5â˜…), o nÃ­vel de procurado reseta para 0â˜…
+--   e a Ã¡rea de spawn policial marcada DESAPARECE!
+-- - Todas as unidades policiais usam facÃ§Ã£o exclusiva (damageTeam = 99, enemy), separada da natureza (team 0/1),
+--   para que monstros selvagens da natureza continuem atacando os policiais e vice-versa!
 local module = {}
 modules.police_dispatch = module
 
 local checkTimer = 0
-local playerTimers = {}
-local playerInitialSent = {}
+local zones = {}
 local lastAdminSpawnSeq = {}
 local lastAdminClearSeq = {}
 
 function module.init()
-  checkTimer = 0.5
-  playerTimers = {}
-  playerInitialSent = {}
+  checkTimer = 0.4
+  zones = {}
   lastAdminSpawnSeq = {}
   lastAdminClearSeq = {}
 end
@@ -43256,109 +43423,310 @@ local function isSafeOrShipWorld()
       or world.getProperty("ship.level") ~= nil
 end
 
-local function countNearbyPolice(pos)
-  local nearby = world.entityQuery(pos, 65, { includedTypes = { "npc", "monster" } })
-  local count = 0
-  for _, eid in ipairs(nearby) do
-    local dt = world.entityDamageTeam(eid)
-    if dt and dt.type == "enemy" and dt.team == 99 then
-      count = count + 1
-    end
+-- Efeito visual + som de teleporte carmesim Exterminador (sem dano)
+local function playTeleportVfx(pos, withSound)
+  local actions = {
+    {
+      action = "particle",
+      specification = {
+        type = "ember",
+        size = 1.6,
+        color = { 255, 32, 58, 255 },
+        fade = 0.8,
+        initialVelocity = { 0, 4.5 },
+        finalVelocity = { 0, 12.0 },
+        approach = { 0, 8 },
+        timeToLive = 0.55,
+        layer = "front",
+        fullbright = true,
+        variance = { position = { 0.8, 1.6 }, initialVelocity = { 2.5, 3.0 }, size = 0.5 }
+      }
+    },
+    {
+      action = "particle",
+      specification = {
+        type = "ember",
+        size = 2.0,
+        color = { 255, 110, 125, 255 },
+        fade = 0.9,
+        initialVelocity = { 0, 0 },
+        timeToLive = 0.35,
+        layer = "front",
+        fullbright = true,
+        variance = { position = { 0.5, 1.4 }, initialVelocity = { 4.0, 2.0 } }
+      }
+    }
+  }
+  if withSound then
+    table.insert(actions, {
+      action = "sound",
+      options = { "/sfx/tools/teleport_down.ogg" }
+    })
   end
-  return count
+  world.spawnProjectile("invisibleprojectile", pos, nil, { 0, 0 }, false, {
+    timeToLive = 0.04,
+    power = 0,
+    damageTeam = { type = "ghostly" },
+    actionOnReap = actions
+  })
 end
 
-local function dispatchFederationWave(pid, ppos, stars)
-  local policeCount = countNearbyPolice(ppos)
-  local maxUnits = (stars >= 5) and 10 or ((stars >= 3) and 7 or 5)
-  if policeCount >= maxUnits then
-    return
+-- Farol tÃ¡tico carmesim pulsante marcando o local exato da infraÃ§Ã£o enquanto a horda estiver ativa
+local function pulseCrimeBeacon(originPos)
+  if not originPos then return end
+  world.spawnProjectile("invisibleprojectile", { originPos[1], originPos[2] + 0.6 }, nil, { 0, 0 }, false, {
+    timeToLive = 0.04,
+    power = 0,
+    damageTeam = { type = "ghostly" },
+    actionOnReap = {
+      {
+        action = "particle",
+        specification = {
+          type = "ember",
+          size = 1.9,
+          color = { 235, 22, 48, 235 },
+          fade = 0.65,
+          initialVelocity = { 0, 6.5 },
+          finalVelocity = { 0, 13.0 },
+          approach = { 0, 6 },
+          timeToLive = 0.9,
+          layer = "front",
+          fullbright = true,
+          variance = { position = { 1.4, 0.5 }, initialVelocity = { 0.7, 2.0 }, size = 0.5 }
+        }
+      },
+      {
+        action = "particle",
+        specification = {
+          type = "ember",
+          size = 1.3,
+          color = { 255, 95, 110, 220 },
+          fade = 0.75,
+          initialVelocity = { 0, 2.2 },
+          timeToLive = 0.75,
+          layer = "front",
+          fullbright = true,
+          variance = { position = { 2.0, 0.2 }, initialVelocity = { 1.8, 0.8 } }
+        }
+      }
+    }
+  })
+end
+
+-- Encontra posiÃ§Ã£o segura ao ar livre a ~6..13 blocos do jogador (sem nascer dentro de paredes)
+local function findTeleportPosNear(anchorPos, preferSide, distTiles, flying)
+  local baseX = anchorPos[1]
+  local baseY = anchorPos[2]
+  local sides = { preferSide, -preferSide }
+
+  for _, side in ipairs(sides) do
+    for step = 0, 3 do
+      local txi = math.floor(baseX + side * (distTiles + step * 1.5))
+      if flying then
+        for dy = 4, 8, 2 do
+          local tyi = math.floor(baseY + dy)
+          if not world.tileIsOccupied({ txi, tyi }, true) and not world.tileIsOccupied({ txi, tyi + 1 }, true) then
+            return { txi + 0.5, tyi + 0.5 }
+          end
+        end
+      else
+        -- Busca superfÃ­cie firme entre baseY+7 e baseY-8
+        for dy = 7, -8, -1 do
+          local groundY = math.floor(baseY + dy)
+          local solidBelow = world.tileIsOccupied({ txi, groundY }, true)
+          local clear1 = not world.tileIsOccupied({ txi, groundY + 1 }, true)
+          local clear2 = not world.tileIsOccupied({ txi, groundY + 2 }, true)
+          local clear3 = not world.tileIsOccupied({ txi, groundY + 3 }, true)
+          if solidBelow and clear1 and clear2 and clear3 then
+            return { txi + 0.5, groundY + 2.1 }
+          end
+        end
+      end
+    end
   end
 
-  local lvl = math.max(1, math.min(6, stars + 1))
-  local side = (math.random() < 0.5) and -1 or 1
-  local carPos = { ppos[1] + side * 16, ppos[2] + 14 }
+  return { baseX + preferSide * 7.0, baseY + (flying and 4.5 or 2.2) }
+end
 
-  -- Verifica se hÃ¡ espaÃ§o aberto acima para o Carro Voador chegar; se estiver numa caverna fechada, envia esquadrÃ£o tÃ¡tico direto!
-  local skyBlocked = world.lineTileCollision({ ppos[1], ppos[2] + 2 }, { ppos[1], ppos[2] + 15 })
-  if not skyBlocked then
-    local carId = world.spawnMonster("federationpatrolcar", carPos, {
-      level = lvl,
-      wantedStars = stars,
-      targetPlayerId = pid,
+local function maxWavesForStars(stars)
+  if stars >= 5 then return 3 end
+  if stars >= 3 then return 2 end
+  return 1
+end
+
+-- ComposiÃ§Ã£o de cada onda por nÃ­vel de procurado (1â˜… a 5â˜…)
+local function buildWaveSpecs(stars, waveIdx)
+  local lvl = math.max(1, math.min(6, stars + 1))
+  local specs = {}
+  local function add(kind, isNpc, level, flying)
+    table.insert(specs, { kind = kind, isNpc = isNpc, level = level or lvl, flying = flying == true })
+  end
+
+  if stars <= 1 then
+    add("federationsoldier", true, 2, false)
+    add("federationsoldier", true, 2, false)
+  elseif stars == 2 then
+    add("federationsoldier", true, 3, false)
+    add("federationsoldier", true, 3, false)
+    add("federationsoldier", true, 3, false)
+    add("peacekeeperdrone", false, 3, true)
+  elseif stars == 3 then
+    if waveIdx == 1 then
+      add("federationsoldier", true, 4, false)
+      add("federationsoldier", true, 4, false)
+      add("peacekeeperdrone", false, 4, true)
+    else
+      add("federationsoldier", true, 4, false)
+      add("federationsoldier", true, 4, false)
+      add("federationsoldier", true, 4, false)
+      add("peacekeeperdrone", false, 4, true)
+    end
+  elseif stars == 4 then
+    if waveIdx == 1 then
+      add("federationsoldier", true, 5, false)
+      add("federationsoldier", true, 5, false)
+      add("federationsoldier", true, 5, false)
+      add("peacekeeperdrone", false, 5, true)
+    else
+      add("federationsoldier", true, 5, false)
+      add("federationsoldier", true, 5, false)
+      add("heavydrone", false, 5, true)
+      add("bobot", false, 5, false)
+    end
+  else
+    -- 5â˜…: 3 ondas completas e implacÃ¡veis de Exterminadores T-800 + Drones Sombrios + RobÃ´ Exterminador!
+    if waveIdx == 1 then
+      add("federationsoldier", true, 5, false)
+      add("federationsoldier", true, 5, false)
+      add("federationsoldier", true, 5, false)
+      add("peacekeeperdrone", false, 5, true)
+    elseif waveIdx == 2 then
+      add("federationsoldier", true, 6, false)
+      add("federationsoldier", true, 6, false)
+      add("federationsoldier", true, 6, false)
+      add("peacekeeperdrone", false, 6, true)
+      add("heavydrone", false, 6, true)
+    else
+      add("federationsoldier", true, 6, false)
+      add("federationsoldier", true, 6, false)
+      add("federationsoldier", true, 6, false)
+      add("federationsoldier", true, 6, false)
+      add("heavydrone", false, 6, true)
+      add("bobot", false, 6, false)
+    end
+  end
+
+  return specs
+end
+
+local function spawnHordeUnit(spec, anchorPos, idx)
+  local side = ((idx % 2) == 0) and 1 or -1
+  local dist = 6.5 + ((idx * 1.9) % 5.5)
+  local pos = findTeleportPosNear(anchorPos, side, dist, spec.flying)
+  playTeleportVfx(pos, idx == 1)
+
+  local eid = nil
+  if spec.isNpc then
+    eid = world.spawnNpc(pos, "glitch", spec.kind, spec.level, nil, {
       damageTeam = 99,
       damageTeamType = "enemy"
     })
-    sb.logInfo("[SpaceBound Police SERVER] Carro Voador da Federacao despachado id=%s para jogador %s (estrelas=%s)", tostring(carId), tostring(pid), tostring(stars))
   else
-    -- Jogador no subsolo/caverna: envia soldados + drone/robÃ´ tÃ¡tico direto perto dele!
-    local soldierCount = (stars >= 4) and 3 or 2
-    for i = 1, soldierCount do
-      local offX = side * (6 + i * 2)
-      world.spawnNpc({ ppos[1] + offX, ppos[2] + 2 }, "human", "federationsoldier", lvl, nil, {
-        damageTeam = 99,
-        damageTeamType = "enemy"
-      })
-    end
-    if stars >= 3 then
-      world.spawnMonster("peacekeeperdrone", { ppos[1] - side * 7, ppos[2] + 3 }, {
-        level = lvl, aggressive = true, damageTeam = 99, damageTeamType = "enemy"
-      })
-    end
-    if stars >= 5 then
-      world.spawnMonster("heavydrone", { ppos[1] + side * 8, ppos[2] + 4 }, {
-        level = lvl + 1, aggressive = true, damageTeam = 99, damageTeamType = "enemy"
-      })
-      world.spawnMonster("bobot", { ppos[1] + side * 6, ppos[2] + 2 }, {
-        level = lvl + 1, aggressive = true, damageTeam = 99, damageTeamType = "enemy"
-      })
-    end
-    sb.logInfo("[SpaceBound Police SERVER] Esquadrao subterraneo da Federacao despachado para jogador %s (estrelas=%s)", tostring(pid), tostring(stars))
+    eid = world.spawnMonster(spec.kind, pos, {
+      level = spec.level,
+      aggressive = true,
+      damageTeam = 99,
+      damageTeamType = "enemy"
+    })
   end
+  return eid
+end
+
+local function teleportWaveForZone(pid, zone, ppos)
+  local specs = buildWaveSpecs(zone.stars, zone.wave)
+  zone.units = {}
+  zone.waveTotal = 0
+  for i, spec in ipairs(specs) do
+    local eid = spawnHordeUnit(spec, ppos, i)
+    if eid then
+      table.insert(zone.units, { id = eid, spec = spec })
+      zone.waveTotal = zone.waveTotal + 1
+    end
+  end
+  sb.logInfo(
+    "[SpaceBound Police SERVER] Horda T-800 teleportada para jogador %s (estrelas=%d, onda=%d/%d, unidades=%d, zona=%d,%d)",
+    tostring(pid), zone.stars, zone.wave, zone.maxWaves, zone.waveTotal,
+    math.floor(zone.origin[1]), math.floor(zone.origin[2])
+  )
+end
+
+local function pushHordeStatus(pid, zone, aliveCount)
+  world.sendEntityMessage(pid, "spacebound_hordeStatus", {
+    remaining = aliveCount,
+    total = zone and zone.waveTotal or 0,
+    wave = zone and zone.wave or 0,
+    maxWaves = zone and zone.maxWaves or 0,
+    zoneActive = zone ~= nil,
+    zoneX = zone and math.floor(zone.origin[1] + 0.5) or 0,
+    zoneY = zone and math.floor(zone.origin[2] + 0.5) or 0
+  })
+end
+
+local function despawnZoneUnits(zone)
+  if not zone or not zone.units then return end
+  for _, u in ipairs(zone.units) do
+    if u.id and world.entityExists(u.id) then
+      if world.isMonster(u.id) then
+        world.callScriptedEntity(u.id, "status.setResource", "health", 0)
+      elseif world.isNpc(u.id) then
+        world.callScriptedEntity(u.id, "status.setResource", "health", 0)
+      end
+    end
+  end
+  zone.units = {}
 end
 
 local function handleAdminSpawn(pid, ppos, req)
   local kind = tostring(req.kind or "")
+  local pos = findTeleportPosNear(ppos, 1, 7.5, kind == "peacekeeperdrone" or kind == "heavydrone")
+  playTeleportVfx(pos, true)
+
   if kind == "federationsoldier" then
-    world.spawnNpc({ ppos[1] + 7, ppos[2] + 2 }, "human", "federationsoldier", 3, nil, {
+    world.spawnNpc(pos, "glitch", "federationsoldier", 4, nil, {
       damageTeam = 99, damageTeamType = "enemy"
     })
   elseif kind == "federationpatrol" then
-    world.spawnNpc({ ppos[1] + 7, ppos[2] + 2 }, "human", "federationpatrol", 3, nil, {
-      scriptConfig = { patrolCenterX = ppos[1] + 7, patrolRadius = 14 }
+    world.spawnNpc(pos, "glitch", "federationpatrol", 3, nil, {
+      scriptConfig = { patrolCenterX = pos[1], patrolRadius = 14 }
     })
   elseif kind == "bandit" then
-    world.spawnNpc({ ppos[1] + 7, ppos[2] + 2 }, "human", "bandit", 2, nil, {
+    world.spawnNpc(pos, "human", "bandit", 2, nil, {
       damageTeam = 2, damageTeamType = "enemy"
     })
-  elseif kind == "federationpatrolcar" then
-    world.spawnMonster("federationpatrolcar", { ppos[1] + 12, ppos[2] + 13 }, {
-      level = 4, wantedStars = 5, targetPlayerId = pid, adminSpawned = true,
-      damageTeam = 99, damageTeamType = "enemy"
-    })
   elseif kind == "peacekeeperdrone" or kind == "heavydrone" or kind == "bobot" then
-    local lvl = (kind == "peacekeeperdrone") and 3 or 5
-    world.spawnMonster(kind, { ppos[1] + 7, ppos[2] + 3 }, {
+    local lvl = (kind == "peacekeeperdrone") and 4 or 5
+    world.spawnMonster(kind, pos, {
       level = lvl, aggressive = true, damageTeam = 99, damageTeamType = "enemy"
     })
   elseif kind == "poptop" or kind == "gleap" then
     -- Monstros selvagens da natureza usam facÃ§Ã£o padrÃ£o (enemy team 0), que ataca policiais (team 99)!
-    world.spawnMonster(kind, { ppos[1] + 7, ppos[2] + 2 }, {
+    world.spawnMonster(kind, pos, {
       level = 1, aggressive = true
     })
   end
-  sb.logInfo("[SpaceBound Admin SERVER] Spawn '%s' executado para jogador %s", kind, tostring(pid))
+  sb.logInfo("[SpaceBound Admin SERVER] Teleporte/spawn '%s' executado para jogador %s", kind, tostring(pid))
 end
 
-local function handleAdminClear(ppos)
-  local units = world.entityQuery(ppos, 70, { includedTypes = { "monster", "npc" } })
+local function handleAdminClear(pid, ppos)
+  if zones[pid] then
+    despawnZoneUnits(zones[pid])
+    zones[pid] = nil
+  end
+  local units = world.entityQuery(ppos, 80, { includedTypes = { "monster", "npc" } })
   for _, uid in ipairs(units) do
     local dt = world.entityDamageTeam(uid)
     if dt and dt.type == "enemy" then
-      world.sendEntityMessage(uid, "spacebound_despawnPolice")
-      if world.isMonster(uid) then
-        world.callScriptedEntity(uid, "status.setResource", "health", 0)
-      end
+      world.callScriptedEntity(uid, "status.setResource", "health", 0)
     end
   end
 end
@@ -43377,8 +43745,10 @@ function module.update(dt)
   end
 
   local safeWorld = isSafeOrShipWorld()
+  local presentPlayers = {}
 
   for _, pid in ipairs(players) do
+    presentPlayers[pid] = true
     local ppos = world.entityPosition(pid)
     if ppos then
       -- 1. Comandos de spawn/limpeza do Menu Admin (admin@teste.com)
@@ -43390,44 +43760,121 @@ function module.update(dt)
       local clearSeq = world.entityStatusProperty(pid, "spacebound_adminClear")
       if clearSeq and clearSeq ~= lastAdminClearSeq[pid] then
         lastAdminClearSeq[pid] = clearSeq
-        handleAdminClear(ppos)
+        handleAdminClear(pid, ppos)
       end
 
-      -- 2. Despacho automÃ¡tico da PolÃ­cia da FederaÃ§Ã£o GalÃ¡ctica em planetas de combate
+      -- 2. Sistema de Horda Policial por Teleporte + Ãrea Marcada de InfraÃ§Ã£o
       if not safeWorld then
         local stars = tonumber(world.entityStatusProperty(pid, "spacebound_wantedStars")) or 0
-        local spotted = world.entityStatusProperty(pid, "spacebound_policeSpotted")
         if stars > 0 then
-          if not playerInitialSent[pid] then
-            -- 1Âª onda rÃ¡pida logo apÃ³s ficar procurado (1.5s)!
-            playerTimers[pid] = (playerTimers[pid] or 1.5) - stepDt
-            if playerTimers[pid] <= 0 then
-              playerInitialSent[pid] = true
-              playerTimers[pid] = math.max(9.0, 16.0 - stars * 1.4)
-              dispatchFederationWave(pid, ppos, stars)
+          local zone = zones[pid]
+          if not zone then
+            local cz = world.entityStatusProperty(pid, "spacebound_crimeZone")
+            local origin = (type(cz) == "table" and cz.x and cz.y) and { cz.x, cz.y } or { ppos[1], ppos[2] }
+            zone = {
+              origin = origin,
+              stars = stars,
+              wave = 0,
+              maxWaves = maxWavesForStars(stars),
+              units = {},
+              waveTotal = 0,
+              nextWaveDelay = 1.1,
+              beaconTimer = 0.2,
+              repositionTimer = 4.0
+            }
+            zones[pid] = zone
+          else
+            -- Se o nÃ­vel de procurado subiu (ex.: novo crime ou Admin +â˜… / 5â˜…), atualiza a horda!
+            if stars > zone.stars then
+              zone.stars = stars
+              zone.maxWaves = math.max(zone.maxWaves, maxWavesForStars(stars))
             end
-          elseif spotted ~= false then
-            -- Ondas de reforÃ§o contÃ­nuas enquanto avistado!
-            playerTimers[pid] = (playerTimers[pid] or 12.0) - stepDt
-            if playerTimers[pid] <= 0 then
-              playerTimers[pid] = math.max(9.0, 16.0 - stars * 1.4)
-              dispatchFederationWave(pid, ppos, stars)
+          end
+
+          -- Pulsa farol carmesim na Ãrea de Spawn Policial marcada
+          zone.beaconTimer = (zone.beaconTimer or 0) - stepDt
+          if zone.beaconTimer <= 0 then
+            zone.beaconTimer = 1.4
+            pulseCrimeBeacon(zone.origin)
+          end
+
+          -- Aguarda teleporte da prÃ³xima onda
+          if zone.nextWaveDelay > 0 then
+            zone.nextWaveDelay = zone.nextWaveDelay - stepDt
+            if zone.nextWaveDelay <= 0 then
+              zone.wave = zone.wave + 1
+              teleportWaveForZone(pid, zone, ppos)
+            end
+            pushHordeStatus(pid, zone, zone.waveTotal)
+          else
+            -- Verifica quantas unidades da onda atual continuam vivas
+            local aliveUnits = {}
+            zone.repositionTimer = (zone.repositionTimer or 4.0) - stepDt
+            local doReposition = zone.repositionTimer <= 0
+            if doReposition then
+              zone.repositionTimer = 4.5
+            end
+
+            for idx, u in ipairs(zone.units) do
+              if u.id and world.entityExists(u.id) then
+                local upos = world.entityPosition(u.id)
+                local hp = world.entityHealth(u.id)
+                local isAlive = (not hp) or (hp[1] and hp[1] > 0)
+                if isAlive and upos then
+                  -- Sem fuga: se o jogador correu muito longe (> 58 blocos), a unidade T-800 re-teleporta perto dele!
+                  if doReposition then
+                    local dx = upos[1] - ppos[1]
+                    local dy = upos[2] - ppos[2]
+                    if (dx * dx + dy * dy) > (58 * 58) then
+                      local newPos = findTeleportPosNear(ppos, (idx % 2 == 0) and 1 or -1, 9.0, u.spec.flying)
+                      playTeleportVfx(newPos, idx == 1)
+                      world.callScriptedEntity(u.id, "mcontroller.setPosition", newPos)
+                    end
+                  end
+                  table.insert(aliveUnits, u)
+                end
+              end
+            end
+            zone.units = aliveUnits
+            local aliveCount = #aliveUnits
+
+            if aliveCount == 0 then
+              if zone.wave < zone.maxWaves then
+                -- PrÃ³xima onda da horda teleporta em 2.2s!
+                zone.nextWaveDelay = 2.2
+                zone.waveTotal = 0
+                pushHordeStatus(pid, zone, 0)
+              else
+                -- TODA A HORDA FOI ELIMINADA (incluindo todas as ondas de 5â˜…)!
+                local clearedStars = zone.stars
+                zones[pid] = nil
+                local msg = (clearedStars >= 5)
+                  and "HORDA 5â˜… ELIMINADA! Todas as ondas foram destruÃ­das â€” procurado zerado (0â˜…) e Ã¡rea de spawn policial removida!"
+                  or string.format("HORDA %dâ˜… ELIMINADA! NÃ­vel de procurado zerado (0â˜…) e Ã¡rea de spawn policial removida!", clearedStars)
+                world.sendEntityMessage(pid, "spacebound_hordeCleared", true, msg)
+                sb.logInfo("[SpaceBound Police SERVER] Jogador %s eliminou toda a horda %dâ˜…! Zona marcada removida.", tostring(pid), clearedStars)
+              end
+            else
+              pushHordeStatus(pid, zone, aliveCount)
             end
           end
         else
-          -- Jogador despistou / zerou estrelas: reseta estado e dispensa carros voadores prÃ³ximos
-          if playerInitialSent[pid] then
-            playerInitialSent[pid] = false
-            playerTimers[pid] = 1.5
-            local cars = world.entityQuery(ppos, 90, { includedTypes = { "monster" } })
-            for _, cid in ipairs(cars) do
-              world.sendEntityMessage(cid, "spacebound_despawnPolice")
-            end
-          else
-            playerTimers[pid] = 1.5
+          -- Estrelas zeradas (prisÃ£o ou comando admin): remove Ã¡rea de spawn policial marcada e limpa remanescentes
+          if zones[pid] then
+            despawnZoneUnits(zones[pid])
+            zones[pid] = nil
+            pushHordeStatus(pid, nil, 0)
           end
         end
       end
+    end
+  end
+
+  -- Limpa zonas Ã³rfÃ£s de jogadores que saÃ­ram do mundo
+  for pid, zone in pairs(zones) do
+    if not presentPlayers[pid] then
+      despawnZoneUnits(zone)
+      zones[pid] = nil
     end
   end
 end
@@ -43534,7 +43981,7 @@ local function spawnSpawnPlanetEntities(pos)
 end
 
 local function relocateSpecialNpcs(pos)
-  if world.getProperty("spacebound_layout_v5") then
+  if world.getProperty("spacebound_layout_v6") then
     return
   end
   -- Usa a posiÃ§Ã£o real da MÃ¡quina VR como referÃªncia central (x â‰ˆ 408) para nunca sobrepor hologramas
@@ -43550,10 +43997,10 @@ local function relocateSpecialNpcs(pos)
   end
 
   local stations = {
-    shipinsurer = { x = vrX - 20.0, l = 1.4, r = 1.4 }, -- Ala esquerda (cafeteria iluminada)
+    shipinsurer = { x = vrX - 19.5, l = 1.2, r = 1.2 }, -- Ala esquerda bem visÃ­vel
     shipdealer  = { x = vrX -  6.5, l = 0.8, r = 0.8 }, -- SalÃ£o principal Ã  esquerda da MÃ¡quina VR (sem sobrepor!)
-    travelagent = { x = vrX + 21.5, l = 0.9, r = 0.9 }, -- Logo Ã  direita do 2-Stop Teleshop
-    questmaster = { x = vrX + 31.0, l = 1.0, r = 1.0 }, -- PraÃ§a aberta bem separado do Agente Estelar
+    travelagent = { x = vrX + 24.5, l = 0.9, r = 0.9 }, -- Ã€ direita do 2-Stop Teleshop (sem sobrepor o letreiro)
+    questmaster = { x = vrX + 33.5, l = 1.0, r = 1.0 }, -- PraÃ§a aberta bem separado do Agente Estelar
   }
   local found = {}
   local npcs = world.npcQuery(pos, 85) or {}
@@ -43566,8 +44013,8 @@ local function relocateSpecialNpcs(pos)
     end
   end
   if found.shipdealer and found.shipinsurer and found.travelagent and found.questmaster then
-    world.setProperty("spacebound_layout_v5", true)
-    sb.logInfo("[SpaceBound] NPCs especiais reposicionados sem sobreposicao em SpawnPlanet (layout v5, vrX=%.1f)!", vrX)
+    world.setProperty("spacebound_layout_v6", true)
+    sb.logInfo("[SpaceBound] NPCs especiais reposicionados sem sobreposicao em SpawnPlanet (layout v6, vrX=%s)!", tostring(math.floor(vrX)))
   end
 end
 
@@ -43587,7 +44034,7 @@ function module.update(dt)
      and world.getProperty("spacebound_shipinsurer_spawned")
      and world.getProperty("spacebound_travelagent_spawned")
      and world.getProperty("spacebound_questmaster_spawned")
-     and world.getProperty("spacebound_layout_v5") then
+     and world.getProperty("spacebound_layout_v6") then
     return
   end
 
@@ -43739,16 +44186,16 @@ local function buildStarterCity(spawnPos)
   world.spawnNpc({ cityX - 7, groundY + 2 }, "human", "villager", 1)
   world.spawnNpc({ cityX + 1, groundY + 2 }, "avian", "villager", 1)
 
-  -- 6. 4 SOLDADOS GALÃCTICOS (2 de guarda/ronda no Acampamento + 2 fazendo ronda ampla pela Cidade e arredores!)
+  -- 6. 4 EXTERMINADORES T-800 DA FEDERAÃ‡ÃƒO (2 no Acampamento + 2 fazendo ronda pela Cidade e arredores!)
   local patrols = {
-    { x = cityX - 5,  center = cityX - 2,  radius = 18, name = "Soldado Galactico (Ronda Oeste)" },
-    { x = cityX + 5,  center = cityX + 6,  radius = 16, name = "Soldado Galactico (Ronda Praca)" },
-    { x = cityX + 17, center = cityX + 21, radius = 12, name = "Soldado Galactico (Acampamento)" },
-    { x = cityX + 28, center = cityX + 26, radius = 16, name = "Soldado Galactico (Ronda Leste)" }
+    { x = cityX - 5,  center = cityX - 2,  radius = 18, name = "Exterminador T-800 (Oeste)" },
+    { x = cityX + 5,  center = cityX + 6,  radius = 16, name = "Exterminador T-800 (Praca)" },
+    { x = cityX + 17, center = cityX + 21, radius = 12, name = "Exterminador T-800 (Acampamento)" },
+    { x = cityX + 28, center = cityX + 26, radius = 16, name = "Exterminador T-800 (Leste)" }
   }
   for i, pt in ipairs(patrols) do
-    world.spawnNpc({ pt.x, groundY + 2 }, "human", "federationpatrol", 2, 8100 + i, {
-      identity = { name = pt.name, gender = (i % 2 == 0) and "female" or "male" },
+    world.spawnNpc({ pt.x, groundY + 2 }, "glitch", "federationpatrol", 2, 8100 + i, {
+      identity = { name = pt.name, gender = "male" },
       scriptConfig = {
         patrolCenterX = pt.center,
         patrolRadius = pt.radius
@@ -43786,33 +44233,34 @@ function module.update(dt)
 end
 require "/scripts/opensb/util/modules.lua"
 modules("/scripts/opensb/worldserver/", {"messages", "spawnplanet", "starterplanet", "police_dispatch"})
+-- SpaceBound: Sistema Client-Side da PolÃ­cia da FederaÃ§Ã£o GalÃ¡ctica (Horda T-800 por Teleporte)
+-- Regras:
+-- - SEM fuga por tempo: nÃ£o existe timer para despistar a polÃ­cia.
+-- - Quando o jogador comete uma infraÃ§Ã£o (roubo de casa/item ou ataque a inocente), a zona da infraÃ§Ã£o Ã© marcada.
+-- - Uma horda de Exterminadores T-800 (e Drones HK / RobÃ´s Exterminadores em nÃ­veis altos) teleporta perto do jogador.
+-- - Abater unidades da horda NÃƒO sobe mais estrelas â€” o nÃ­vel de procurado sÃ³ zera para 0â˜… quando TODA a horda
+--   (incluindo todas as ondas de 5â˜…) for eliminada, removendo a Ã¡rea de spawn marcada!
+-- - Morrer enquanto procurado = PRESO pela FederaÃ§Ã£o (confisco de itens roubados, pixels/XP do crime e apreensÃ£o da nave).
 require "/scripts/util.lua"
 
 local FirstMetaDungeonId = 65520
 local BiomeMicrodungeonId = 65533
-local EVASION_SECONDS = 18.0
-local SOLDIER_SIGHT_RANGE = 22.0
-local VEHICLE_SIGHT_RANGE = 26.0
-local SOLDIER_HALF_CONE = 0.54 -- ~31 graus
 
 function init()
   self.damageQuery = select(2, status.inflictedDamageSince())
-  self.evasionTimer = EVASION_SECONDS
-  self.sightCheckTimer = 0.0
   self.lastPixels = player.currency("money") or 0
   self.wasDead = false
   self.lastSyncedStars = -1
-  self.lastSyncedSpotted = nil
+  self.lastSyncedZoneKey = ""
 
-  player.setProperty("spacebound_evasionMax", EVASION_SECONDS)
-  syncStatusToServer(getStars(), false)
+  syncStatusToServer(getStars())
 
   -- 1. Roubo de blocos/casas de vilas, cidades e dungeons habitadas
   message.setHandler("tileBroken", function(_, _, position, layer, materialId, dungeonId, harvested)
     if world.getProperty("nonCombat") then return end
     if dungeonId and (dungeonId < FirstMetaDungeonId or dungeonId == BiomeMicrodungeonId) then
       if hasNearbyInnocentNpc(position, 48) then
-        registerCrime("theft_house", 1, nil, "InvasÃ£o e roubo de residÃªncia!")
+        registerCrime("theft_house", 1, nil, "InvasÃ£o e roubo de residÃªncia!", position)
       end
     end
   end)
@@ -43821,38 +44269,61 @@ function init()
   message.setHandler("tileEntityBroken", function(_, _, position, entityType, objectName)
     if world.getProperty("nonCombat") then return end
     if entityType == "object" then
-      local nearNpc = hasNearbyInnocentNpc(position, 55)
-      if nearNpc then
-        registerCrime("theft_item", 1, objectName, "Roubo de item (" .. tostring(objectName or "objeto") .. ")!")
+      if hasNearbyInnocentNpc(position, 55) then
+        registerCrime("theft_item", 1, objectName, "Roubo de item (" .. tostring(objectName or "objeto") .. ")!", position)
       end
     end
   end)
 
-  -- 3. Handler para registrar crime manualmente ou via eventos externos
+  -- 3. Handler para registrar crime manualmente ou via painel Admin / eventos externos
   message.setHandler("spacebound_addCrime", function(_, _, starsToAdd, reason, stolenItem)
-    registerCrime("manual", tonumber(starsToAdd) or 1, stolenItem, reason or "Crime contra a FederaÃ§Ã£o GalÃ¡ctica!")
+    local ppos = world.entityPosition(player.id())
+    registerCrime("manual", tonumber(starsToAdd) or 1, stolenItem, reason or "InfraÃ§Ã£o contra a FederaÃ§Ã£o GalÃ¡ctica!", ppos)
   end)
 
-  -- 4. Handler para prisÃ£o acionada (terra ou espaÃ§o)
+  -- 4. Handler para prisÃ£o acionada
   message.setHandler("spacebound_arrestNow", function(_, _, reason)
     executeArrest(reason or "VocÃª foi preso pela PolÃ­cia da FederaÃ§Ã£o GalÃ¡ctica!")
   end)
 
-  -- 5. Handler para despiste imediato (fuga do planeta ou comando admin)
-  message.setHandler("spacebound_evadeNow", function(_, _, reason)
-    evadePolice(reason or "VocÃª fugiu do planeta e DESPISTOU a PolÃ­cia da FederaÃ§Ã£o GalÃ¡ctica!")
+  -- 5. AtualizaÃ§Ã£o ao vivo do estado da Horda enviada pelo WorldServer (police_dispatch.lua)
+  message.setHandler("spacebound_hordeStatus", function(_, _, info)
+    if type(info) ~= "table" then return end
+    player.setProperty("spacebound_hordeRemaining", tonumber(info.remaining) or 0)
+    player.setProperty("spacebound_hordeTotal", tonumber(info.total) or 0)
+    player.setProperty("spacebound_hordeWave", tonumber(info.wave) or 1)
+    player.setProperty("spacebound_hordeMaxWaves", tonumber(info.maxWaves) or 1)
+    player.setProperty("spacebound_crimeZoneActive", info.zoneActive == true)
+    if info.zoneX then player.setProperty("spacebound_crimeZoneX", tonumber(info.zoneX) or 0) end
+    if info.zoneY then player.setProperty("spacebound_crimeZoneY", tonumber(info.zoneY) or 0) end
+  end)
+
+  -- 6. Toda a horda foi eliminada (ou limpa pelo Admin) -> reseta nÃ­vel de procurado para 0â˜… e remove zona marcada!
+  message.setHandler("spacebound_hordeCleared", function(_, _, wasVictory, msg)
+    clearWantedAndZone(wasVictory == true, msg)
   end)
 end
 
--- Replica wantedStars e policeSpotted para o WorldServer via statusProperty (sincronizado em rede!)
-function syncStatusToServer(stars, spotted)
+function getStars()
+  return tonumber(player.getProperty("spacebound_wantedStars")) or 0
+end
+
+function syncStatusToServer(stars)
   if stars ~= self.lastSyncedStars then
     self.lastSyncedStars = stars
     status.setStatusProperty("spacebound_wantedStars", stars)
   end
-  if spotted ~= self.lastSyncedSpotted then
-    self.lastSyncedSpotted = spotted
-    status.setStatusProperty("spacebound_policeSpotted", spotted)
+  local zActive = player.getProperty("spacebound_crimeZoneActive") == true
+  local zx = tonumber(player.getProperty("spacebound_crimeZoneX")) or 0
+  local zy = tonumber(player.getProperty("spacebound_crimeZoneY")) or 0
+  local zKey = zActive and string.format("1:%d:%d", math.floor(zx), math.floor(zy)) or "0"
+  if zKey ~= self.lastSyncedZoneKey then
+    self.lastSyncedZoneKey = zKey
+    if zActive then
+      status.setStatusProperty("spacebound_crimeZone", { x = zx, y = zy, active = true })
+    else
+      status.setStatusProperty("spacebound_crimeZone", nil)
+    end
   end
 end
 
@@ -43868,15 +44339,11 @@ function hasNearbyInnocentNpc(pos, radius)
   return false
 end
 
-function getStars()
-  return tonumber(player.getProperty("spacebound_wantedStars")) or 0
-end
-
 function setStars(n)
   local clamped = math.max(0, math.min(5, math.floor(n)))
   player.setProperty("spacebound_wantedStars", clamped)
   player.setProperty("spacebound_underPoliceAttack", clamped > 0)
-  syncStatusToServer(clamped, clamped > 0)
+  syncStatusToServer(clamped)
   return clamped
 end
 
@@ -43890,82 +44357,52 @@ function recordStolenItem(itemName)
   player.setProperty("spacebound_stolenCount", totalCount)
 end
 
-function registerCrime(kind, deltaStars, stolenItemName, reason)
+function registerCrime(kind, deltaStars, stolenItemName, reason, crimePos)
   local prev = getStars()
   local nextStars = setStars(prev + (deltaStars or 1))
-  self.evasionTimer = EVASION_SECONDS
-  player.setProperty("spacebound_policeSpotted", true)
-  player.setProperty("spacebound_evasionRemaining", EVASION_SECONDS)
-  syncStatusToServer(nextStars, true)
+
+  -- Marca o ponto exato da infraÃ§Ã£o (se ainda nÃ£o havia zona marcada ativa)
+  if player.getProperty("spacebound_crimeZoneActive") ~= true then
+    local pos = crimePos or world.entityPosition(player.id()) or { 0, 0 }
+    player.setProperty("spacebound_crimeZoneActive", true)
+    player.setProperty("spacebound_crimeZoneX", math.floor(pos[1] + 0.5))
+    player.setProperty("spacebound_crimeZoneY", math.floor(pos[2] + 0.5))
+  end
+  syncStatusToServer(nextStars)
 
   if stolenItemName then
     recordStolenItem(stolenItemName)
   end
 
-  -- Acumula XP de crime (perdida ao ser preso)
   local crimeXp = (tonumber(player.getProperty("spacebound_crimeXp")) or 0) + 25 * (deltaStars or 1)
   player.setProperty("spacebound_crimeXp", crimeXp)
-  player.setProperty("spacebound_lastCrimeReason", reason or "Crime detectado")
+  player.setProperty("spacebound_lastCrimeReason", reason or "InfraÃ§Ã£o detectada")
 
   if nextStars > prev then
     local starIcons = string.rep("*", nextStars)
-    sb.logInfo("[SpaceBound Police] Jogador %s ganhou estrela(s): %s (%s)", tostring(player.id()), starIcons, tostring(reason))
+    sb.logInfo("[SpaceBound Police] Jogador %s procurado %s (%s) â€” Horda T-800 acionada!", tostring(player.id()), starIcons, tostring(reason))
   end
 end
 
--- Verifica se alguma unidade da POLÃCIA DA FEDERAÃ‡ÃƒO (team 99) tem o jogador no cone/raio de vista!
--- Monstros selvagens da natureza (team 0/1) NÃƒO contam como visÃ£o policial!
-function isPlayerSpottedByPolice()
-  local ppos = world.entityPosition(player.id())
-  if not ppos then return false end
-
-  local nearby = world.entityQuery(ppos, 32, { includedTypes = { "npc", "monster" } })
-  for _, eid in ipairs(nearby) do
-    local dt = world.entityDamageTeam(eid)
-    local isFedPolice = dt and dt.type == "enemy" and dt.team == 99
-    if isFedPolice then
-      local epos = world.entityPosition(eid)
-      if epos then
-        local dx = ppos[1] - epos[1]
-        local dy = ppos[2] - epos[2]
-        local dist = math.sqrt(dx * dx + dy * dy)
-        if world.isNpc(eid) then
-          local eye = { epos[1], epos[2] + 0.72 }
-          if dist <= SOLDIER_SIGHT_RANGE then
-            local vel = world.entityVelocity(eid) or { 0, 0 }
-            local facingRight = (vel[1] > 0.1) or (vel[1] >= -0.1 and dx >= 0)
-            local baseAng = facingRight and 0 or math.pi
-            local toPlayerAng = math.atan(dy, dx)
-            local angDiff = math.abs(math.atan(math.sin(toPlayerAng - baseAng), math.cos(toPlayerAng - baseAng)))
-            if (angDiff <= SOLDIER_HALF_CONE or dist <= 2.8) and not world.lineTileCollision(eye, ppos) then
-              return true
-            end
-          end
-        else
-          -- Carro voador, Drones e RobÃ´s policiais (team 99)
-          if dist <= VEHICLE_SIGHT_RANGE and not world.lineTileCollision(epos, ppos) then
-            return true
-          end
-        end
-      end
-    end
-  end
-  return false
-end
-
-function evadePolice(reason)
+function clearWantedAndZone(wasVictory, msg)
   local prev = getStars()
   player.setProperty("spacebound_wantedStars", 0)
   player.setProperty("spacebound_underPoliceAttack", false)
-  player.setProperty("spacebound_policeSpotted", false)
-  player.setProperty("spacebound_evasionRemaining", 0)
-  player.setProperty("spacebound_crimeWorldId", "")
-  player.setProperty("spacebound_lastEvadedMsg", reason or "PolÃ­cia da FederaÃ§Ã£o despistada!")
-  self.evasionTimer = EVASION_SECONDS
-  syncStatusToServer(0, false)
+  player.setProperty("spacebound_hordeRemaining", 0)
+  player.setProperty("spacebound_hordeTotal", 0)
+  player.setProperty("spacebound_hordeWave", 0)
+  player.setProperty("spacebound_hordeMaxWaves", 0)
+  player.setProperty("spacebound_crimeZoneActive", false)
+  player.setProperty("spacebound_crimeZoneX", 0)
+  player.setProperty("spacebound_crimeZoneY", 0)
+  syncStatusToServer(0)
 
-  if prev > 0 then
-    sb.logInfo("[SpaceBound Police] Policia despistada pelo jogador %s: %s", tostring(player.id()), tostring(reason))
+  if wasVictory then
+    local text = msg or (prev >= 5
+      and "HORDA 5â˜… ELIMINADA! Ãrea de spawn policial desativada e nÃ­vel de procurado zerado!"
+      or "HORDA ELIMINADA! Ãrea de spawn policial removida e nÃ­vel de procurado zerado!")
+    player.setProperty("spacebound_lastHordeClearedMsg", text)
+    sb.logInfo("[SpaceBound Police] Horda eliminada pelo jogador %s: %s", tostring(player.id()), text)
   end
 end
 
@@ -43990,17 +44427,12 @@ function executeArrest(reason)
 
   local crimeXp = tonumber(player.getProperty("spacebound_crimeXp")) or 0
 
-  -- Limpa registros de crime
-  player.setProperty("spacebound_wantedStars", 0)
-  player.setProperty("spacebound_underPoliceAttack", false)
-  player.setProperty("spacebound_policeSpotted", false)
-  player.setProperty("spacebound_evasionRemaining", 0)
-  player.setProperty("spacebound_crimeWorldId", "")
+  -- Zera procurado, zona marcada e itens roubados
+  clearWantedAndZone(false)
   player.setProperty("spacebound_stolenItems", {})
   player.setProperty("spacebound_stolenCount", 0)
   player.setProperty("spacebound_crimePixels", 0)
   player.setProperty("spacebound_crimeXp", 0)
-  syncStatusToServer(0, false)
 
   -- Se o jogador possui nave, ela Ã© APREENDIDA pela FederaÃ§Ã£o!
   local upgrades = player.shipUpgrades() or {}
@@ -44031,7 +44463,8 @@ function update(dt)
   end
   self.lastPixels = curPixels
 
-  -- 2. Detecta abate de monstros (MissÃµes de CaÃ§a do Trade Post) e ataque/assassinato de NPCs inocentes ou policiais!
+  -- 2. Detecta abate de monstros (MissÃµes de CaÃ§a do Trade Post) e ataques/assassinatos de cidadÃ£os/patrulhas pacÃ­ficas
+  -- IMPORTANTE: Abater unidades da horda policial (team == 99) NÃƒO sobe estrelas â€” permite zerar a horda matando todos!
   local notifications, nextStep = status.inflictedDamageSince(self.damageQuery)
   self.damageQuery = nextStep
   if notifications then
@@ -44047,69 +44480,40 @@ function update(dt)
         elseif world.isNpc(tid) then
           local dtTeam = world.entityDamageTeam(tid)
           if dtTeam and (dtTeam.type == "friendly" or dtTeam.type == "passive") then
+            local tpos = world.entityPosition(tid) or world.entityPosition(player.id())
             if n.hitType == "Kill" then
-              registerCrime("murder", 2, nil, "Assassinato de cidadÃ£o/oficial inocente!")
+              registerCrime("murder", 2, nil, "Assassinato de cidadÃ£o/oficial inocente!", tpos)
             elseif (n.damageDealt or 0) > 0 then
-              registerCrime("assault", 1, nil, "Ataque a cidadÃ£o/oficial inocente!")
+              registerCrime("assault", 1, nil, "Ataque a cidadÃ£o/oficial inocente!", tpos)
             end
-          elseif dtTeam and dtTeam.type == "enemy" and dtTeam.team == 99 and n.hitType == "Kill" then
-            -- Abater soldado da FederaÃ§Ã£o aumenta nÃ­vel de procurado!
-            registerCrime("kill_officer", 1, nil, "Abate de oficial da FederaÃ§Ã£o GalÃ¡ctica!")
           end
         end
       end
     end
   end
 
-  -- 3. Verifica morte em terra enquanto procurado -> PRESO PELA FEDERAÃ‡ÃƒO!
+  -- 3. Verifica morte enquanto procurado -> PRESO PELA FEDERAÃ‡ÃƒO!
   local hp = status.resource("health") or 1
   if hp <= 0 and not self.wasDead then
     self.wasDead = true
     if stars > 0 then
-      executeArrest("VocÃª foi abatido e PRESO pela PolÃ­cia da FederaÃ§Ã£o GalÃ¡ctica!")
+      executeArrest("VocÃª foi abatido pela Horda T-800 e PRESO pela FederaÃ§Ã£o GalÃ¡ctica!")
       return
     end
   elseif hp > 0 then
     self.wasDead = false
   end
 
-  -- 4. Sistema de VisÃ£o / Despiste Furtivo + SincronizaÃ§Ã£o com WorldServer (despacho do Carro Voador no servidor!)
-  if stars > 0 then
-    local inCombatPlanet = (not world.getProperty("nonCombat"))
-      and (not world.getProperty("spacebound_spawnplanet"))
-      and (not world.getProperty("spacebound_vrtutorial"))
-      and (world.getProperty("ship.level") == nil)
-
-    if inCombatPlanet then
-      self.sightCheckTimer = (self.sightCheckTimer or 0) - dt
-      local spotted = player.getProperty("spacebound_policeSpotted") == true
-      if self.sightCheckTimer <= 0 then
-        self.sightCheckTimer = 0.25
-        spotted = isPlayerSpottedByPolice()
-        player.setProperty("spacebound_policeSpotted", spotted)
-      end
-      syncStatusToServer(stars, spotted)
-
-      if spotted then
-        self.evasionTimer = EVASION_SECONDS
-        player.setProperty("spacebound_evasionRemaining", EVASION_SECONDS)
-      else
-        self.evasionTimer = math.max(0, (self.evasionTimer or EVASION_SECONDS) - dt)
-        player.setProperty("spacebound_evasionRemaining", self.evasionTimer)
-        if self.evasionTimer <= 0 then
-          evadePolice("VocÃª se escondeu fora do raio de visÃ£o e DESPISTOU a PolÃ­cia da FederaÃ§Ã£o GalÃ¡ctica!")
-          return
-        end
-      end
-    else
-      player.setProperty("spacebound_policeSpotted", true)
-      player.setProperty("spacebound_evasionRemaining", EVASION_SECONDS)
-      syncStatusToServer(stars, true)
+  -- 4. MantÃ©m wantedStars e crimeZone sincronizados continuamente com o WorldServer (SEM timer de fuga!)
+  if stars > 0 and player.getProperty("spacebound_crimeZoneActive") ~= true then
+    local ppos = world.entityPosition(player.id())
+    if ppos then
+      player.setProperty("spacebound_crimeZoneActive", true)
+      player.setProperty("spacebound_crimeZoneX", math.floor(ppos[1] + 0.5))
+      player.setProperty("spacebound_crimeZoneY", math.floor(ppos[2] + 0.5))
     end
-  else
-    self.evasionTimer = EVASION_SECONDS
-    syncStatusToServer(0, false)
   end
+  syncStatusToServer(stars)
 end
 RIFF~  WAVEfmt      D¬  ˆX   data*  O÷éö¿ü ñ(÷¹şÈè	*¡0–!‡ã’Êoæ…ßËú óÔéÜÍ)
  #+Â"VıÛïş"Õ>åıÙû[“wà+×ë¯(ûßìŒ/  ñ>ÂÑè

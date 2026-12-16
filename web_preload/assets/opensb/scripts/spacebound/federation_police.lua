@@ -1,30 +1,31 @@
+-- SpaceBound: Sistema Client-Side da Polícia da Federação Galáctica (Horda T-800 por Teleporte)
+-- Regras:
+-- - SEM fuga por tempo: não existe timer para despistar a polícia.
+-- - Quando o jogador comete uma infração (roubo de casa/item ou ataque a inocente), a zona da infração é marcada.
+-- - Uma horda de Exterminadores T-800 (e Drones HK / Robôs Exterminadores em níveis altos) teleporta perto do jogador.
+-- - Abater unidades da horda NÃO sobe mais estrelas — o nível de procurado só zera para 0★ quando TODA a horda
+--   (incluindo todas as ondas de 5★) for eliminada, removendo a área de spawn marcada!
+-- - Morrer enquanto procurado = PRESO pela Federação (confisco de itens roubados, pixels/XP do crime e apreensão da nave).
 require "/scripts/util.lua"
 
 local FirstMetaDungeonId = 65520
 local BiomeMicrodungeonId = 65533
-local EVASION_SECONDS = 18.0
-local SOLDIER_SIGHT_RANGE = 22.0
-local VEHICLE_SIGHT_RANGE = 26.0
-local SOLDIER_HALF_CONE = 0.54 -- ~31 graus
 
 function init()
   self.damageQuery = select(2, status.inflictedDamageSince())
-  self.evasionTimer = EVASION_SECONDS
-  self.sightCheckTimer = 0.0
   self.lastPixels = player.currency("money") or 0
   self.wasDead = false
   self.lastSyncedStars = -1
-  self.lastSyncedSpotted = nil
+  self.lastSyncedZoneKey = ""
 
-  player.setProperty("spacebound_evasionMax", EVASION_SECONDS)
-  syncStatusToServer(getStars(), false)
+  syncStatusToServer(getStars())
 
   -- 1. Roubo de blocos/casas de vilas, cidades e dungeons habitadas
   message.setHandler("tileBroken", function(_, _, position, layer, materialId, dungeonId, harvested)
     if world.getProperty("nonCombat") then return end
     if dungeonId and (dungeonId < FirstMetaDungeonId or dungeonId == BiomeMicrodungeonId) then
       if hasNearbyInnocentNpc(position, 48) then
-        registerCrime("theft_house", 1, nil, "Invasão e roubo de residência!")
+        registerCrime("theft_house", 1, nil, "Invasão e roubo de residência!", position)
       end
     end
   end)
@@ -33,38 +34,61 @@ function init()
   message.setHandler("tileEntityBroken", function(_, _, position, entityType, objectName)
     if world.getProperty("nonCombat") then return end
     if entityType == "object" then
-      local nearNpc = hasNearbyInnocentNpc(position, 55)
-      if nearNpc then
-        registerCrime("theft_item", 1, objectName, "Roubo de item (" .. tostring(objectName or "objeto") .. ")!")
+      if hasNearbyInnocentNpc(position, 55) then
+        registerCrime("theft_item", 1, objectName, "Roubo de item (" .. tostring(objectName or "objeto") .. ")!", position)
       end
     end
   end)
 
-  -- 3. Handler para registrar crime manualmente ou via eventos externos
+  -- 3. Handler para registrar crime manualmente ou via painel Admin / eventos externos
   message.setHandler("spacebound_addCrime", function(_, _, starsToAdd, reason, stolenItem)
-    registerCrime("manual", tonumber(starsToAdd) or 1, stolenItem, reason or "Crime contra a Federação Galáctica!")
+    local ppos = world.entityPosition(player.id())
+    registerCrime("manual", tonumber(starsToAdd) or 1, stolenItem, reason or "Infração contra a Federação Galáctica!", ppos)
   end)
 
-  -- 4. Handler para prisão acionada (terra ou espaço)
+  -- 4. Handler para prisão acionada
   message.setHandler("spacebound_arrestNow", function(_, _, reason)
     executeArrest(reason or "Você foi preso pela Polícia da Federação Galáctica!")
   end)
 
-  -- 5. Handler para despiste imediato (fuga do planeta ou comando admin)
-  message.setHandler("spacebound_evadeNow", function(_, _, reason)
-    evadePolice(reason or "Você fugiu do planeta e DESPISTOU a Polícia da Federação Galáctica!")
+  -- 5. Atualização ao vivo do estado da Horda enviada pelo WorldServer (police_dispatch.lua)
+  message.setHandler("spacebound_hordeStatus", function(_, _, info)
+    if type(info) ~= "table" then return end
+    player.setProperty("spacebound_hordeRemaining", tonumber(info.remaining) or 0)
+    player.setProperty("spacebound_hordeTotal", tonumber(info.total) or 0)
+    player.setProperty("spacebound_hordeWave", tonumber(info.wave) or 1)
+    player.setProperty("spacebound_hordeMaxWaves", tonumber(info.maxWaves) or 1)
+    player.setProperty("spacebound_crimeZoneActive", info.zoneActive == true)
+    if info.zoneX then player.setProperty("spacebound_crimeZoneX", tonumber(info.zoneX) or 0) end
+    if info.zoneY then player.setProperty("spacebound_crimeZoneY", tonumber(info.zoneY) or 0) end
+  end)
+
+  -- 6. Toda a horda foi eliminada (ou limpa pelo Admin) -> reseta nível de procurado para 0★ e remove zona marcada!
+  message.setHandler("spacebound_hordeCleared", function(_, _, wasVictory, msg)
+    clearWantedAndZone(wasVictory == true, msg)
   end)
 end
 
--- Replica wantedStars e policeSpotted para o WorldServer via statusProperty (sincronizado em rede!)
-function syncStatusToServer(stars, spotted)
+function getStars()
+  return tonumber(player.getProperty("spacebound_wantedStars")) or 0
+end
+
+function syncStatusToServer(stars)
   if stars ~= self.lastSyncedStars then
     self.lastSyncedStars = stars
     status.setStatusProperty("spacebound_wantedStars", stars)
   end
-  if spotted ~= self.lastSyncedSpotted then
-    self.lastSyncedSpotted = spotted
-    status.setStatusProperty("spacebound_policeSpotted", spotted)
+  local zActive = player.getProperty("spacebound_crimeZoneActive") == true
+  local zx = tonumber(player.getProperty("spacebound_crimeZoneX")) or 0
+  local zy = tonumber(player.getProperty("spacebound_crimeZoneY")) or 0
+  local zKey = zActive and string.format("1:%d:%d", math.floor(zx), math.floor(zy)) or "0"
+  if zKey ~= self.lastSyncedZoneKey then
+    self.lastSyncedZoneKey = zKey
+    if zActive then
+      status.setStatusProperty("spacebound_crimeZone", { x = zx, y = zy, active = true })
+    else
+      status.setStatusProperty("spacebound_crimeZone", nil)
+    end
   end
 end
 
@@ -80,15 +104,11 @@ function hasNearbyInnocentNpc(pos, radius)
   return false
 end
 
-function getStars()
-  return tonumber(player.getProperty("spacebound_wantedStars")) or 0
-end
-
 function setStars(n)
   local clamped = math.max(0, math.min(5, math.floor(n)))
   player.setProperty("spacebound_wantedStars", clamped)
   player.setProperty("spacebound_underPoliceAttack", clamped > 0)
-  syncStatusToServer(clamped, clamped > 0)
+  syncStatusToServer(clamped)
   return clamped
 end
 
@@ -102,82 +122,52 @@ function recordStolenItem(itemName)
   player.setProperty("spacebound_stolenCount", totalCount)
 end
 
-function registerCrime(kind, deltaStars, stolenItemName, reason)
+function registerCrime(kind, deltaStars, stolenItemName, reason, crimePos)
   local prev = getStars()
   local nextStars = setStars(prev + (deltaStars or 1))
-  self.evasionTimer = EVASION_SECONDS
-  player.setProperty("spacebound_policeSpotted", true)
-  player.setProperty("spacebound_evasionRemaining", EVASION_SECONDS)
-  syncStatusToServer(nextStars, true)
+
+  -- Marca o ponto exato da infração (se ainda não havia zona marcada ativa)
+  if player.getProperty("spacebound_crimeZoneActive") ~= true then
+    local pos = crimePos or world.entityPosition(player.id()) or { 0, 0 }
+    player.setProperty("spacebound_crimeZoneActive", true)
+    player.setProperty("spacebound_crimeZoneX", math.floor(pos[1] + 0.5))
+    player.setProperty("spacebound_crimeZoneY", math.floor(pos[2] + 0.5))
+  end
+  syncStatusToServer(nextStars)
 
   if stolenItemName then
     recordStolenItem(stolenItemName)
   end
 
-  -- Acumula XP de crime (perdida ao ser preso)
   local crimeXp = (tonumber(player.getProperty("spacebound_crimeXp")) or 0) + 25 * (deltaStars or 1)
   player.setProperty("spacebound_crimeXp", crimeXp)
-  player.setProperty("spacebound_lastCrimeReason", reason or "Crime detectado")
+  player.setProperty("spacebound_lastCrimeReason", reason or "Infração detectada")
 
   if nextStars > prev then
     local starIcons = string.rep("*", nextStars)
-    sb.logInfo("[SpaceBound Police] Jogador %s ganhou estrela(s): %s (%s)", tostring(player.id()), starIcons, tostring(reason))
+    sb.logInfo("[SpaceBound Police] Jogador %s procurado %s (%s) — Horda T-800 acionada!", tostring(player.id()), starIcons, tostring(reason))
   end
 end
 
--- Verifica se alguma unidade da POLÍCIA DA FEDERAÇÃO (team 99) tem o jogador no cone/raio de vista!
--- Monstros selvagens da natureza (team 0/1) NÃO contam como visão policial!
-function isPlayerSpottedByPolice()
-  local ppos = world.entityPosition(player.id())
-  if not ppos then return false end
-
-  local nearby = world.entityQuery(ppos, 32, { includedTypes = { "npc", "monster" } })
-  for _, eid in ipairs(nearby) do
-    local dt = world.entityDamageTeam(eid)
-    local isFedPolice = dt and dt.type == "enemy" and dt.team == 99
-    if isFedPolice then
-      local epos = world.entityPosition(eid)
-      if epos then
-        local dx = ppos[1] - epos[1]
-        local dy = ppos[2] - epos[2]
-        local dist = math.sqrt(dx * dx + dy * dy)
-        if world.isNpc(eid) then
-          local eye = { epos[1], epos[2] + 0.72 }
-          if dist <= SOLDIER_SIGHT_RANGE then
-            local vel = world.entityVelocity(eid) or { 0, 0 }
-            local facingRight = (vel[1] > 0.1) or (vel[1] >= -0.1 and dx >= 0)
-            local baseAng = facingRight and 0 or math.pi
-            local toPlayerAng = math.atan(dy, dx)
-            local angDiff = math.abs(math.atan(math.sin(toPlayerAng - baseAng), math.cos(toPlayerAng - baseAng)))
-            if (angDiff <= SOLDIER_HALF_CONE or dist <= 2.8) and not world.lineTileCollision(eye, ppos) then
-              return true
-            end
-          end
-        else
-          -- Carro voador, Drones e Robôs policiais (team 99)
-          if dist <= VEHICLE_SIGHT_RANGE and not world.lineTileCollision(epos, ppos) then
-            return true
-          end
-        end
-      end
-    end
-  end
-  return false
-end
-
-function evadePolice(reason)
+function clearWantedAndZone(wasVictory, msg)
   local prev = getStars()
   player.setProperty("spacebound_wantedStars", 0)
   player.setProperty("spacebound_underPoliceAttack", false)
-  player.setProperty("spacebound_policeSpotted", false)
-  player.setProperty("spacebound_evasionRemaining", 0)
-  player.setProperty("spacebound_crimeWorldId", "")
-  player.setProperty("spacebound_lastEvadedMsg", reason or "Polícia da Federação despistada!")
-  self.evasionTimer = EVASION_SECONDS
-  syncStatusToServer(0, false)
+  player.setProperty("spacebound_hordeRemaining", 0)
+  player.setProperty("spacebound_hordeTotal", 0)
+  player.setProperty("spacebound_hordeWave", 0)
+  player.setProperty("spacebound_hordeMaxWaves", 0)
+  player.setProperty("spacebound_crimeZoneActive", false)
+  player.setProperty("spacebound_crimeZoneX", 0)
+  player.setProperty("spacebound_crimeZoneY", 0)
+  syncStatusToServer(0)
 
-  if prev > 0 then
-    sb.logInfo("[SpaceBound Police] Policia despistada pelo jogador %s: %s", tostring(player.id()), tostring(reason))
+  if wasVictory then
+    local text = msg or (prev >= 5
+      and "HORDA 5★ ELIMINADA! Área de spawn policial desativada e nível de procurado zerado!"
+      or "HORDA ELIMINADA! Área de spawn policial removida e nível de procurado zerado!")
+    player.setProperty("spacebound_lastHordeClearedMsg", text)
+    sb.logInfo("[SpaceBound Police] Horda eliminada pelo jogador %s: %s", tostring(player.id()), text)
   end
 end
 
@@ -202,17 +192,12 @@ function executeArrest(reason)
 
   local crimeXp = tonumber(player.getProperty("spacebound_crimeXp")) or 0
 
-  -- Limpa registros de crime
-  player.setProperty("spacebound_wantedStars", 0)
-  player.setProperty("spacebound_underPoliceAttack", false)
-  player.setProperty("spacebound_policeSpotted", false)
-  player.setProperty("spacebound_evasionRemaining", 0)
-  player.setProperty("spacebound_crimeWorldId", "")
+  -- Zera procurado, zona marcada e itens roubados
+  clearWantedAndZone(false)
   player.setProperty("spacebound_stolenItems", {})
   player.setProperty("spacebound_stolenCount", 0)
   player.setProperty("spacebound_crimePixels", 0)
   player.setProperty("spacebound_crimeXp", 0)
-  syncStatusToServer(0, false)
 
   -- Se o jogador possui nave, ela é APREENDIDA pela Federação!
   local upgrades = player.shipUpgrades() or {}
@@ -243,7 +228,8 @@ function update(dt)
   end
   self.lastPixels = curPixels
 
-  -- 2. Detecta abate de monstros (Missões de Caça do Trade Post) e ataque/assassinato de NPCs inocentes ou policiais!
+  -- 2. Detecta abate de monstros (Missões de Caça do Trade Post) e ataques/assassinatos de cidadãos/patrulhas pacíficas
+  -- IMPORTANTE: Abater unidades da horda policial (team == 99) NÃO sobe estrelas — permite zerar a horda matando todos!
   local notifications, nextStep = status.inflictedDamageSince(self.damageQuery)
   self.damageQuery = nextStep
   if notifications then
@@ -259,67 +245,38 @@ function update(dt)
         elseif world.isNpc(tid) then
           local dtTeam = world.entityDamageTeam(tid)
           if dtTeam and (dtTeam.type == "friendly" or dtTeam.type == "passive") then
+            local tpos = world.entityPosition(tid) or world.entityPosition(player.id())
             if n.hitType == "Kill" then
-              registerCrime("murder", 2, nil, "Assassinato de cidadão/oficial inocente!")
+              registerCrime("murder", 2, nil, "Assassinato de cidadão/oficial inocente!", tpos)
             elseif (n.damageDealt or 0) > 0 then
-              registerCrime("assault", 1, nil, "Ataque a cidadão/oficial inocente!")
+              registerCrime("assault", 1, nil, "Ataque a cidadão/oficial inocente!", tpos)
             end
-          elseif dtTeam and dtTeam.type == "enemy" and dtTeam.team == 99 and n.hitType == "Kill" then
-            -- Abater soldado da Federação aumenta nível de procurado!
-            registerCrime("kill_officer", 1, nil, "Abate de oficial da Federação Galáctica!")
           end
         end
       end
     end
   end
 
-  -- 3. Verifica morte em terra enquanto procurado -> PRESO PELA FEDERAÇÃO!
+  -- 3. Verifica morte enquanto procurado -> PRESO PELA FEDERAÇÃO!
   local hp = status.resource("health") or 1
   if hp <= 0 and not self.wasDead then
     self.wasDead = true
     if stars > 0 then
-      executeArrest("Você foi abatido e PRESO pela Polícia da Federação Galáctica!")
+      executeArrest("Você foi abatido pela Horda T-800 e PRESO pela Federação Galáctica!")
       return
     end
   elseif hp > 0 then
     self.wasDead = false
   end
 
-  -- 4. Sistema de Visão / Despiste Furtivo + Sincronização com WorldServer (despacho do Carro Voador no servidor!)
-  if stars > 0 then
-    local inCombatPlanet = (not world.getProperty("nonCombat"))
-      and (not world.getProperty("spacebound_spawnplanet"))
-      and (not world.getProperty("spacebound_vrtutorial"))
-      and (world.getProperty("ship.level") == nil)
-
-    if inCombatPlanet then
-      self.sightCheckTimer = (self.sightCheckTimer or 0) - dt
-      local spotted = player.getProperty("spacebound_policeSpotted") == true
-      if self.sightCheckTimer <= 0 then
-        self.sightCheckTimer = 0.25
-        spotted = isPlayerSpottedByPolice()
-        player.setProperty("spacebound_policeSpotted", spotted)
-      end
-      syncStatusToServer(stars, spotted)
-
-      if spotted then
-        self.evasionTimer = EVASION_SECONDS
-        player.setProperty("spacebound_evasionRemaining", EVASION_SECONDS)
-      else
-        self.evasionTimer = math.max(0, (self.evasionTimer or EVASION_SECONDS) - dt)
-        player.setProperty("spacebound_evasionRemaining", self.evasionTimer)
-        if self.evasionTimer <= 0 then
-          evadePolice("Você se escondeu fora do raio de visão e DESPISTOU a Polícia da Federação Galáctica!")
-          return
-        end
-      end
-    else
-      player.setProperty("spacebound_policeSpotted", true)
-      player.setProperty("spacebound_evasionRemaining", EVASION_SECONDS)
-      syncStatusToServer(stars, true)
+  -- 4. Mantém wantedStars e crimeZone sincronizados continuamente com o WorldServer (SEM timer de fuga!)
+  if stars > 0 and player.getProperty("spacebound_crimeZoneActive") ~= true then
+    local ppos = world.entityPosition(player.id())
+    if ppos then
+      player.setProperty("spacebound_crimeZoneActive", true)
+      player.setProperty("spacebound_crimeZoneX", math.floor(ppos[1] + 0.5))
+      player.setProperty("spacebound_crimeZoneY", math.floor(ppos[2] + 0.5))
     end
-  else
-    self.evasionTimer = EVASION_SECONDS
-    syncStatusToServer(0, false)
   end
+  syncStatusToServer(stars)
 end

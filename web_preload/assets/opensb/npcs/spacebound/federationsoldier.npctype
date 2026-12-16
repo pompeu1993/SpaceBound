@@ -1,11 +1,17 @@
 {
   "type" : "federationsoldier",
   "baseType" : "hostile",
-  "displayTitle" : "Soldado da Federação Galáctica",
+  "displayTitle" : "Exterminador T-800 da Federação",
   "damageTeamType" : "enemy",
   "damageTeam" : 99,
   "levelVariance" : [0, 1],
   "dropPools" : [ "money" ],
+
+  "identity" : {
+    "species" : "glitch",
+    "gender" : "male",
+    "name" : "Exterminador T-800"
+  },
 
   "scriptConfig" : {
     "behaviorConfig" : {
@@ -15,11 +21,11 @@
       "attack" : {
         "default" : {
           "default" : [
-            "Polícia da Federação Galáctica! Renda-se agora!",
-            "Criminoso localizado! Abrindo fogo!",
-            "Você está preso em nome da Federação Galáctica!",
-            "Reforços da Federação chegando na sua posição!",
-            "Pare imediatamente ou será abatido!"
+            "ALVO IDENTIFICADO. INICIANDO EXTERMÍNIO.",
+            "UNIDADE T-800 DA FEDERAÇÃO. RESISTÊNCIA É INÚTIL.",
+            "INFRAÇÃO DETECTADA. ELIMINANDO AMEAÇA.",
+            "TELEPORTE CONCLUÍDO. TRAVANDO MIRA NO CRIMINOSO.",
+            "SEM FUGA PERMITIDA. PROTOCOLO DE EXTERMÍNIO ATIVO."
           ]
         }
       }
@@ -30,9 +36,9 @@
     "override" : [
       [0, [
           {
-            "head" : [ { "name" : "peacekeeperhead", "parameters" : { "colorIndex" : 8 } } ],
-            "chest" : [ { "name" : "peacekeeperchest", "parameters" : { "colorIndex" : 8 } } ],
-            "legs" : [ { "name" : "peacekeeperpants", "parameters" : { "colorIndex" : 8 } } ],
+            "head" : [ { "name" : "t800head" } ],
+            "chest" : [ { "name" : "t800chest" } ],
+            "legs" : [ { "name" : "t800legs" } ],
             "primary" : [ "npcassaultrifle" ]
           }
         ] ]

@@ -1,7 +1,8 @@
 /**
- * SpaceBound Online — Painel Administrativo de Testes (Exclusivo para admin@teste.com)
- * Controles completos: +10.000 Pixels, Procurado (+/- estrelas, 5★, despistar, prisão),
- * God Mode, Invencibilidade, Vida, Fome, Energia, Clima, Dia/Noite, Criar Inimigos, Nave e Itens.
+ * SpaceBound Online — Painel Administrativo de Testes + Console Detector de Erros (Exclusivo para admin@teste.com)
+ * - Ícone lateral direito abaixo do Teleporte para o Admin abrir/fechar o Console de Erros ao vivo.
+ * - Controles: +10.000 Pixels, Procurado (Horda T-800 1★-5★, zerar horda, prisão), God Mode, Vida, Fome,
+ *   Energia, Clima, Dia/Noite, Criar Exterminadores/Drones/Robôs/Monstros, Licença VR, Nave e Manipulador.
  */
 (function () {
   'use strict';
@@ -10,6 +11,8 @@
 
   const state = {
     open: false,
+    consoleOpen: false,
+    consoleFilter: 'all', // 'all' | 'error' | 'warn'
     isAdminUser: false,
     serverAdminEnabled: false,
     godMode: false,
@@ -18,13 +21,32 @@
     cmdQueue: Promise.resolve(),
   };
 
-  // Cria botão flutuante + modal do Painel de Admin
   const wrap = document.createElement('div');
   wrap.id = 'sb-admin-root';
   wrap.innerHTML = `
     <button id="sb-admin-fab" type="button" title="Abrir Painel Admin de Testes (F9)">
       🛠 ADMIN
     </button>
+
+    <button id="sb-admin-console-btn" type="button" title="Console & Detector de Erros (Admin)">
+      &gt;_
+      <span id="sb-console-err-badge">0</span>
+    </button>
+
+    <div id="sb-admin-console-panel" role="region" aria-label="Console Detector de Erros Admin">
+      <div class="sb-acon-head">
+        <span class="sb-acon-title">&gt;_ CONSOLE DE ERROS — ADMIN</span>
+        <div class="sb-acon-tabs">
+          <button class="sb-acon-btn err" data-cfilter="error" id="sba-cf-err">Erros (0)</button>
+          <button class="sb-acon-btn" data-cfilter="warn" id="sba-cf-warn">Avisos (0)</button>
+          <button class="sb-acon-btn active" data-cfilter="all" id="sba-cf-all">Todos</button>
+          <button class="sb-acon-btn" id="sba-con-copy">Copiar</button>
+          <button class="sb-acon-btn" id="sba-con-clear">Limpar</button>
+          <button class="sb-acon-btn" id="sba-con-close">✕</button>
+        </div>
+      </div>
+      <div id="sb-admin-console-body" class="sb-acon-body"></div>
+    </div>
 
     <div id="sb-admin-modal" role="dialog" aria-label="Painel Administrativo SpaceBound">
       <div class="sb-admin-card">
@@ -39,36 +61,37 @@
         <div id="sb-admin-stats" class="sb-admin-stats">
           <span>Pixels: <b id="sba-pixels">0</b></span>
           <span>Procurado: <b id="sba-stars">0★</b></span>
+          <span>Horda: <b id="sba-horde">0/0</b></span>
           <span>Licença VR: <b id="sba-lic">NÃO</b></span>
           <span>Nave: <b id="sba-ship">Nível 0</b></span>
           <span>Mundo: <b id="sba-world">-</b></span>
         </div>
 
         <div class="sb-admin-body">
-          <!-- 1. ECONOMIA & NAVE -->
+          <!-- 1. ECONOMIA, LICENÇA & NAVE -->
           <div class="sb-admin-sec">
-            <div class="sb-admin-sec-title">💰 Economia, Licença VR & Nave</div>
+            <div class="sb-admin-sec-title">💰 Economia, Licença VR, Manipulador & Nave</div>
             <div class="sb-admin-grid">
               <button class="sb-adm-btn gold" data-act="add10k">+10.000 Pixels</button>
               <button class="sb-adm-btn gold" data-act="add1k">+1.000 Pixels</button>
               <button class="sb-adm-btn red" data-act="zeroPixels">Zerar Pixels</button>
-              <button class="sb-adm-btn purple" data-act="giveLicense">✓ Dar Licença Piloto VR</button>
+              <button class="sb-adm-btn purple" data-act="giveLicense">✓ Dar Licença VR + Manipulador</button>
               <button class="sb-adm-btn" data-act="removeLicense">✕ Remover Licença VR</button>
-              <button class="sb-adm-btn cyan" data-act="giveShip">🚀 Dar Nave Pronta (Nv.3)</button>
-              <button class="sb-adm-btn green" data-act="clearShipFlags">🛡 Limpar Destruição/Apreensão</button>
+              <button class="sb-adm-btn cyan" data-act="giveShip">🚀 Dar Nave Pronta + Manipulador</button>
+              <button class="sb-adm-btn green" data-act="clearShipFlags">🛡 Liberar Nave Apreendida</button>
               <button class="sb-adm-btn cyan" data-act="warpSpawn">🏠 Ir para SpawnPlanet</button>
               <button class="sb-adm-btn cyan" data-act="warpShip">🛸 Subir para Minha Nave</button>
             </div>
           </div>
 
-          <!-- 2. POLÍCIA DA FEDERAÇÃO (PROCURADO) -->
+          <!-- 2. POLÍCIA DA FEDERAÇÃO (HORDA T-800 POR TELEPORTE) -->
           <div class="sb-admin-sec">
-            <div class="sb-admin-sec-title">🚔 Polícia da Federação Galáctica (Procurado)</div>
+            <div class="sb-admin-sec-title">🤖 Polícia da Federação Galáctica (Horda T-800)</div>
             <div class="sb-admin-grid">
               <button class="sb-adm-btn red" data-act="starsUp">★ +1 Nível Procurado</button>
               <button class="sb-adm-btn green" data-act="starsDown">☆ -1 Nível Procurado</button>
-              <button class="sb-adm-btn red" data-act="starsMax">★★★★★ Procurado Máximo (5★)</button>
-              <button class="sb-adm-btn green" data-act="starsZero">✓ Despistar / Zerar (0★)</button>
+              <button class="sb-adm-btn red" data-act="starsMax">★★★★★ Horda Máxima (5★)</button>
+              <button class="sb-adm-btn green" data-act="starsZero">✓ Limpar Horda / Zerar (0★)</button>
               <button class="sb-adm-btn purple" data-act="forceArrest">⛓ Simular Prisão & Apreensão</button>
             </div>
           </div>
@@ -109,19 +132,18 @@
             </div>
           </div>
 
-          <!-- 5. CRIAR INIMIGOS -->
+          <!-- 5. CRIAR INIMIGOS (EXTERMINADORES T-800, DRONES & MONSTROS) -->
           <div class="sb-admin-sec">
-            <div class="sb-admin-sec-title">👾 Criar Inimigos (Spawn ao Lado do Jogador)</div>
+            <div class="sb-admin-sec-title">👾 Criar Inimigos (Teleporte ao Lado do Jogador)</div>
             <div class="sb-admin-grid">
-              <button class="sb-adm-btn red" data-spawn="federationsoldier">👮 Soldado da Federação</button>
-              <button class="sb-adm-btn red" data-spawn="federationpatrolcar">🚓 Carro Voador Policial (5★)</button>
-              <button class="sb-adm-btn purple" data-spawn="peacekeeperdrone">🛸 Drone Policial</button>
-              <button class="sb-adm-btn purple" data-spawn="heavydrone">🤖 Drone Pesado</button>
-              <button class="sb-adm-btn red" data-spawn="bobot">🦾 Robô de Batalha (Bobot)</button>
-              <button class="sb-adm-btn gold" data-spawn="poptop">🦖 Poptop (Monstro Caça)</button>
-              <button class="sb-adm-btn green" data-spawn="gleap">🟢 Gleap (Monstro Caça)</button>
+              <button class="sb-adm-btn red" data-spawn="federationsoldier">🤖 Exterminador T-800</button>
+              <button class="sb-adm-btn purple" data-spawn="peacekeeperdrone">🛸 Drone Caçador (HK)</button>
+              <button class="sb-adm-btn purple" data-spawn="heavydrone">🛸 Drone Pesado Sombrio</button>
+              <button class="sb-adm-btn red" data-spawn="bobot">🦾 Robô Exterminador</button>
+              <button class="sb-adm-btn gold" data-spawn="poptop">🦖 Poptop (Natureza)</button>
+              <button class="sb-adm-btn green" data-spawn="gleap">🟢 Gleap (Natureza)</button>
               <button class="sb-adm-btn red" data-spawn="bandit">🏴‍☠️ Bandido Espacial</button>
-              <button class="sb-adm-btn cyan" data-act="clearEnemies">🧹 Dispensar Viaturas/Inimigos</button>
+              <button class="sb-adm-btn cyan" data-act="clearEnemies">🧹 Limpar Inimigos Próximos</button>
             </div>
           </div>
 
@@ -165,7 +187,6 @@
     return false;
   }
 
-  // Envia um comando de chat nativo de forma serializada e limpa para o motor OpenStarbound
   function sendSlashCommand(cmd) {
     state.cmdQueue = state.cmdQueue.then(async () => {
       if (!window.Module || typeof window.Module.ccall !== 'function') {
@@ -174,7 +195,6 @@
       }
       const canvas = document.getElementById('canvas');
       if (canvas) canvas.focus();
-      // Abre chat (Return) -> injeta comando -> confirma (Return)
       callWasm('starbound_mobile_key', ['string', 'number'], ['Return', 1]);
       await sleep(35);
       callWasm('starbound_mobile_key', ['string', 'number'], ['Return', 0]);
@@ -217,26 +237,107 @@
     }
   }
 
+  // Posiciona o ícone de Console exatamente abaixo dos ícones laterais (próximo ao Teleporte)
+  function positionConsoleButton() {
+    const btn = $('sb-admin-console-btn');
+    if (!btn) return;
+    const layout = window.__STARBOUND_MOBILE__?.getState()?.layout;
+    const scale = (layout && layout.interfaceScale > 0) ? layout.interfaceScale : (window.innerHeight >= 680 ? 2 : 1.5);
+    const sidebarBottomPx = Math.round(164 * scale + 12);
+    const clampedTop = Math.max(150, Math.min(window.innerHeight - 54, sidebarBottomPx));
+    btn.style.top = `${clampedTop}px`;
+  }
+
+  function renderAdminConsole() {
+    const bus = window.__SPACEBOUND_LOG_BUS__;
+    const entries = bus ? bus.getEntries() : [];
+    let errCount = 0;
+    let warnCount = 0;
+    for (const e of entries) {
+      if (e.level === 'error') errCount++;
+      else if (e.level === 'warn') warnCount++;
+    }
+
+    const badge = $('sb-console-err-badge');
+    const cBtn = $('sb-admin-console-btn');
+    if (badge && cBtn) {
+      badge.textContent = errCount > 99 ? '99+' : String(errCount);
+      badge.classList.toggle('visible', errCount > 0);
+      cBtn.classList.toggle('has-errors', errCount > 0);
+      cBtn.title = errCount > 0
+        ? `Console Admin (${errCount} erro(s) detectado(s)) — Clique para abrir/fechar`
+        : 'Console & Detector de Erros (Admin) — Clique para abrir/fechar';
+    }
+
+    const cfErr = $('sba-cf-err');
+    const cfWarn = $('sba-cf-warn');
+    if (cfErr) cfErr.textContent = `Erros (${errCount})`;
+    if (cfWarn) cfWarn.textContent = `Avisos (${warnCount})`;
+
+    if (!state.consoleOpen) return;
+    const body = $('sb-admin-console-body');
+    if (!body) return;
+
+    const filtered = state.consoleFilter === 'all'
+      ? entries
+      : entries.filter((e) => e.level === state.consoleFilter);
+
+    if (!filtered.length) {
+      body.innerHTML = state.consoleFilter === 'error'
+        ? '<div class="sb-acon-empty">✓ Nenhum erro detectado até o momento!</div>'
+        : '<div class="sb-acon-empty">Nenhum registro neste filtro.</div>';
+      return;
+    }
+
+    const slice = filtered.slice(-180);
+    body.innerHTML = slice.map((e) => {
+      const safe = e.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return `<div class="sb-acon-line ${e.level}">[${e.ts}] ${safe}</div>`;
+    }).join('');
+    body.scrollTop = body.scrollHeight;
+  }
+
+  function setConsoleOpen(val) {
+    if (val && !state.isAdminUser) return;
+    state.consoleOpen = Boolean(val);
+    $('sb-admin-console-panel').classList.toggle('visible', state.consoleOpen);
+    $('sb-admin-console-btn').classList.toggle('open', state.consoleOpen);
+    if (state.consoleOpen) {
+      renderAdminConsole();
+    } else if (typeof window.__focusGameCanvas__ === 'function') {
+      window.__focusGameCanvas__();
+    }
+  }
+
   function checkAdminAccess() {
     const email = String(window.__STARBOUND_TEST_STATE__?.loggedInEmail || '').trim().toLowerCase();
-    const tele = window.__SPACEBOUND_BATTLE__?.getState()?.telemetry || null;
+    const tele = window.__SPACEBOUND_POLICE__?.getState()?.telemetry || window.__SPACEBOUND_TELEMETRY__ || null;
     const allowed = (email === ADMIN_EMAIL);
     state.isAdminUser = allowed;
 
+    const inGame = Boolean(tele && tele.uuid);
     const fab = $('sb-admin-fab');
-    if (fab) {
-      fab.classList.toggle('visible', allowed && Boolean(tele && tele.uuid));
+    if (fab) fab.classList.toggle('visible', allowed && inGame);
+
+    const conBtn = $('sb-admin-console-btn');
+    if (conBtn) {
+      conBtn.classList.toggle('visible', allowed && inGame);
+      if (allowed && inGame) positionConsoleButton();
     }
-    if (!allowed && state.open) {
-      setOpen(false);
+
+    if (!allowed) {
+      if (state.open) setOpen(false);
+      if (state.consoleOpen) setConsoleOpen(false);
     }
+
     if (allowed && tele && state.open) {
       $('sba-pixels').textContent = String(tele.pixels ?? 0);
       $('sba-stars').textContent = `${tele.wantedStars || 0}★`;
+      $('sba-horde').textContent = `${tele.hordeRemaining || 0}/${tele.hordeTotal || 0}`;
       $('sba-lic').textContent = tele.pilotLicense ? 'APROVADA ✓' : 'NÃO';
       $('sba-ship').textContent = tele.shipSeized
         ? 'APREENDIDA'
-        : (tele.shipDestroyed ? 'DESTRUÍDA' : `Nível ${tele.shipLevel || 0}`);
+        : `Nível ${tele.shipLevel || 0}`;
       $('sba-world').textContent = String(tele.worldId || '-').replace('InstanceWorld:', '');
     }
   }
@@ -248,6 +349,8 @@
     if (state.open) {
       checkAdminAccess();
       updateToggleLabels();
+    } else if (typeof window.__focusGameCanvas__ === 'function') {
+      window.__focusGameCanvas__();
     }
   }
 
@@ -267,20 +370,20 @@
         setStatus('Pixels zerados.');
         break;
       case 'giveLicense':
-        await sendSlashCommand('/run player.setProperty("spacebound_pilotLicense", true)');
-        setStatus('Licença de Piloto (VR) concedida!');
+        await sendSlashCommand('/run player.setProperty("spacebound_pilotLicense", true); player.giveEssentialItem("beamaxe", "beamaxe")');
+        setStatus('Licença de Piloto (VR) + Manipulador de Matéria concedidos!');
         break;
       case 'removeLicense':
         await sendSlashCommand('/run player.setProperty("spacebound_pilotLicense", false)');
         setStatus('Licença de Piloto removida.');
         break;
       case 'giveShip':
-        await sendSlashCommand('/run player.setProperty("spacebound_pilotLicense",true); player.setProperty("spacebound_shipDestroyed",false); player.setProperty("spacebound_shipSeized",false); player.upgradeShip({shipLevel=3,maxFuel=1000,crewSize=2,shipSpeed=15.0,capabilities={"teleport","planetTravel","systemTravel"}})');
-        setStatus('Nave Nível 3 completa (100% combustível e viagens liberadas) concedida!');
+        await sendSlashCommand('/run player.setProperty("spacebound_pilotLicense",true); player.setProperty("spacebound_hasShip",true); player.setProperty("spacebound_shipSeized",false); player.giveEssentialItem("beamaxe","beamaxe"); player.upgradeShip({shipLevel=3,maxFuel=1000,crewSize=2,shipSpeed=15.0,capabilities={"teleport","planetTravel","systemTravel"}})');
+        setStatus('Nave Nível 3 + Manipulador de Matéria equipados!');
         break;
       case 'clearShipFlags':
-        await sendSlashCommand('/run player.setProperty("spacebound_shipDestroyed",false); player.setProperty("spacebound_shipSeized",false)');
-        setStatus('Status de destruição/apreensão da nave limpo!');
+        await sendSlashCommand('/run player.setProperty("spacebound_shipSeized",false); player.setProperty("spacebound_shipDestroyed",false)');
+        setStatus('Status de apreensão da nave limpo!');
         break;
       case 'warpSpawn':
         callWasm('starbound_warp_spawnplanet');
@@ -288,25 +391,25 @@
         setOpen(false);
         break;
       case 'warpShip':
-        callWasm('starbound_battle_warp_to_ship');
+        callWasm('starbound_warp_to_ship');
         setStatus('Subindo para sua nave...');
         setOpen(false);
         break;
       case 'starsUp':
         callWasm('starbound_police_add_crime', ['number'], [1]);
-        setStatus('+1 estrela de procurado (Polícia da Federação)!');
+        setStatus('+1 estrela de procurado — horda T-800 teleportando!');
         break;
       case 'starsMax':
         callWasm('starbound_police_add_crime', ['number'], [5]);
-        setStatus('Nível de procurado definido para MÁXIMO (5★)!');
+        setStatus('Nível MÁXIMO (5★) — horda completa de Exterminadores iniciada!');
         break;
       case 'starsDown':
-        await sendSlashCommand('/run local s=math.max(0,(player.getProperty("spacebound_wantedStars") or 0)-1); player.setProperty("spacebound_wantedStars",s); player.setProperty("spacebound_underPoliceAttack",s>0)');
+        await sendSlashCommand('/run local s=math.max(0,(player.getProperty("spacebound_wantedStars") or 0)-1); player.setProperty("spacebound_wantedStars",s); player.setProperty("spacebound_underPoliceAttack",s>0); status.setStatusProperty("spacebound_wantedStars",s)');
         setStatus('-1 estrela de procurado!');
         break;
       case 'starsZero':
-        await sendSlashCommand('/run world.sendEntityMessage(player.id(),"spacebound_evadeNow","Admin zerou seu nivel de procurado!")');
-        setStatus('Polícia despistada — estrelas zeradas (0★)!');
+        await sendSlashCommand('/run world.sendEntityMessage(player.id(),"spacebound_hordeCleared",false); status.setStatusProperty("spacebound_adminClear", os.time())');
+        setStatus('Horda limpa e nível de procurado zerado (0★)!');
         break;
       case 'forceArrest':
         callWasm('starbound_police_on_arrest');
@@ -318,7 +421,7 @@
         state.serverAdminEnabled = state.godMode;
         updateToggleLabels();
         await sendSlashCommand('/admin');
-        setStatus(state.godMode ? 'God Mode (/admin) ATIVADO (invencível, sem fome, energia infinita)!' : 'God Mode (/admin) DESATIVADO!');
+        setStatus(state.godMode ? 'God Mode (/admin) ATIVADO!' : 'God Mode (/admin) DESATIVADO!');
         break;
       case 'toggleInvuln':
         state.pureInvuln = !state.pureInvuln;
@@ -383,15 +486,15 @@
         break;
       case 'clearEnemies':
         await sendSlashCommand(`/run status.setStatusProperty("spacebound_adminClear", ${Date.now()})`);
-        setStatus('Inimigos e viaturas próximos removidos no servidor!');
+        setStatus('Inimigos próximos removidos no servidor!');
         break;
       case 'kitCombat':
         await sendSlashCommand('/run player.giveItem({name="commonassaultrifle",count=1}); player.giveItem({name="torch",count=20}); player.giveItem({name="bandage",count=15}); player.giveItem({name="liquidfuel",count=500})');
         setStatus('Kit Combate (Rifle + Tochas + Bandagens + 500 Erchius) entregue!');
         break;
       case 'kitMining':
-        await sendSlashCommand('/run player.giveItem({name="coalore",count=20}); player.giveItem({name="copperore",count=20}); player.giveItem({name="ironore",count=20}); player.giveItem({name="silverore",count=20}); player.giveItem({name="torch",count=15})');
-        setStatus('Kit Mineração & Fabricação entregue (Carvão, Cobre, Ferro, Prata, Tochas)!');
+        await sendSlashCommand('/run player.giveEssentialItem("beamaxe","beamaxe"); player.giveItem({name="coalore",count=20}); player.giveItem({name="copperore",count=20}); player.giveItem({name="ironore",count=20}); player.giveItem({name="silverore",count=20}); player.giveItem({name="torch",count=15})');
+        setStatus('Kit Mineração (Manipulador + Minérios + Tochas) entregue!');
         break;
     }
   }
@@ -400,22 +503,53 @@
     if (!state.isAdminUser) return;
     await ensureServerAdmin();
     await sendSlashCommand(`/setweather ${weatherId} force`);
-    setStatus(`Clima alterado para "${weatherId}" (forçado no planeta atual)!`);
+    setStatus(`Clima alterado para "${weatherId}"!`);
   }
 
   async function spawnEnemy(kind) {
     if (!state.isAdminUser) return;
     const seq = Date.now();
     await sendSlashCommand(`/run status.setStatusProperty("spacebound_adminSpawn", { kind = "${kind}", seq = ${seq} })`);
-    setStatus(`Spawn server-side de "${kind}" enviado ao servidor (aparecendo ao seu lado)!`);
+    setStatus(`Teleporte server-side de "${kind}" enviado ao servidor!`);
   }
 
-  // Eventos de UI
   $('sb-admin-fab').addEventListener('click', () => setOpen(!state.open));
   $('sb-admin-close').addEventListener('click', () => setOpen(false));
   $('sb-admin-modal').addEventListener('click', (e) => {
     if (e.target === $('sb-admin-modal')) setOpen(false);
   });
+
+  $('sb-admin-console-btn').addEventListener('click', () => setConsoleOpen(!state.consoleOpen));
+  $('sba-con-close').addEventListener('click', () => setConsoleOpen(false));
+  $('sba-con-clear').addEventListener('click', () => {
+    if (window.__SPACEBOUND_LOG_BUS__) window.__SPACEBOUND_LOG_BUS__.clear();
+    renderAdminConsole();
+  });
+  $('sba-con-copy').addEventListener('click', () => {
+    const bus = window.__SPACEBOUND_LOG_BUS__;
+    const entries = bus ? bus.getEntries() : [];
+    const txt = entries.map((e) => `[${e.ts}][${e.level.toUpperCase()}] ${e.text}`).join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).catch(() => {});
+    }
+    const btn = $('sba-con-copy');
+    if (btn) {
+      const old = btn.textContent;
+      btn.textContent = 'Copiado ✓';
+      setTimeout(() => { btn.textContent = old; }, 1200);
+    }
+  });
+  wrap.querySelectorAll('[data-cfilter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.consoleFilter = btn.dataset.cfilter || 'all';
+      wrap.querySelectorAll('[data-cfilter]').forEach((b) => b.classList.toggle('active', b === btn));
+      renderAdminConsole();
+    });
+  });
+
+  if (window.__SPACEBOUND_LOG_BUS__) {
+    window.__SPACEBOUND_LOG_BUS__.subscribe(() => renderAdminConsole());
+  }
 
   wrap.querySelectorAll('[data-act]').forEach((btn) => {
     btn.addEventListener('click', () => runAction(btn.dataset.act));
@@ -442,25 +576,28 @@
     if (e.key === 'Enter') runCustom();
   });
 
-  // Atalho F9 abre/fecha Painel Admin (somente para admin@teste.com!)
   window.addEventListener('keydown', (e) => {
     if (e.code === 'F9' && state.isAdminUser) {
       e.preventDefault();
       e.stopPropagation();
       setOpen(!state.open);
-    } else if (e.code === 'Escape' && state.open) {
+    } else if (e.code === 'Escape' && (state.open || state.consoleOpen)) {
       e.preventDefault();
       e.stopPropagation();
-      setOpen(false);
+      if (state.open) setOpen(false);
+      if (state.consoleOpen) setConsoleOpen(false);
     }
   }, true);
 
+  window.addEventListener('resize', positionConsoleButton);
   setInterval(checkAdminAccess, 500);
+  renderAdminConsole();
 
   window.__SPACEBOUND_ADMIN__ = {
     refresh: checkAdminAccess,
     open: () => setOpen(true),
     close: () => setOpen(false),
+    toggleConsole: () => setConsoleOpen(!state.consoleOpen),
     isAdmin: () => state.isAdminUser,
   };
 })();

@@ -125,16 +125,16 @@ local function buildStarterCity(spawnPos)
   world.spawnNpc({ cityX - 7, groundY + 2 }, "human", "villager", 1)
   world.spawnNpc({ cityX + 1, groundY + 2 }, "avian", "villager", 1)
 
-  -- 6. 4 SOLDADOS GALÁCTICOS (2 de guarda/ronda no Acampamento + 2 fazendo ronda ampla pela Cidade e arredores!)
+  -- 6. 4 EXTERMINADORES T-800 DA FEDERAÇÃO (2 no Acampamento + 2 fazendo ronda pela Cidade e arredores!)
   local patrols = {
-    { x = cityX - 5,  center = cityX - 2,  radius = 18, name = "Soldado Galactico (Ronda Oeste)" },
-    { x = cityX + 5,  center = cityX + 6,  radius = 16, name = "Soldado Galactico (Ronda Praca)" },
-    { x = cityX + 17, center = cityX + 21, radius = 12, name = "Soldado Galactico (Acampamento)" },
-    { x = cityX + 28, center = cityX + 26, radius = 16, name = "Soldado Galactico (Ronda Leste)" }
+    { x = cityX - 5,  center = cityX - 2,  radius = 18, name = "Exterminador T-800 (Oeste)" },
+    { x = cityX + 5,  center = cityX + 6,  radius = 16, name = "Exterminador T-800 (Praca)" },
+    { x = cityX + 17, center = cityX + 21, radius = 12, name = "Exterminador T-800 (Acampamento)" },
+    { x = cityX + 28, center = cityX + 26, radius = 16, name = "Exterminador T-800 (Leste)" }
   }
   for i, pt in ipairs(patrols) do
-    world.spawnNpc({ pt.x, groundY + 2 }, "human", "federationpatrol", 2, 8100 + i, {
-      identity = { name = pt.name, gender = (i % 2 == 0) and "female" or "male" },
+    world.spawnNpc({ pt.x, groundY + 2 }, "glitch", "federationpatrol", 2, 8100 + i, {
+      identity = { name = pt.name, gender = "male" },
       scriptConfig = {
         patrolCenterX = pt.center,
         patrolRadius = pt.radius

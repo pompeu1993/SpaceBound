@@ -14,7 +14,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { startBattleCoordinator } from './battle_coordinator.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -40,8 +39,6 @@ function loadDotEnv() {
   }
 }
 loadDotEnv();
-
-const battleCoord = startBattleCoordinator();
 
 const BRIDGE_PORT = Number(process.env.STARBOUND_BRIDGE_PORT || 21026);
 const STATUS_PORT = Number(process.env.STARBOUND_STATUS_PORT || 21027);

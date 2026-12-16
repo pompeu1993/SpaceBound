@@ -2,12 +2,13 @@
   "type" : "federationpatrol",
   "baseType" : "outpostcivilian",
 
-  "displayTitle" : "Soldado Galáctico (Ronda)",
+  "displayTitle" : "Exterminador T-800 (Ronda)",
   "damageTeamType" : "friendly",
   "damageTeam" : 1,
 
   "identity" : {
-    "name" : "Soldado Galáctico",
+    "species" : "glitch",
+    "name" : "Unidade T-800 (Ronda)",
     "gender" : "male"
   },
 
@@ -26,9 +27,9 @@
     "override" : [
       [0, [
           {
-            "head" : [ { "name" : "peacekeeperhead", "parameters" : { "colorIndex" : 0 } } ],
-            "chest" : [ { "name" : "peacekeeperchest", "parameters" : { "colorIndex" : 0 } } ],
-            "legs" : [ { "name" : "peacekeeperpants", "parameters" : { "colorIndex" : 0 } } ],
+            "head" : [ { "name" : "t800head" } ],
+            "chest" : [ { "name" : "t800chest" } ],
+            "legs" : [ { "name" : "t800legs" } ],
             "primary" : [ "npcassaultrifle" ]
           }
         ] ]
@@ -37,8 +38,8 @@
 
   "statusControllerSettings" : {
     "stats" : {
-      "maxHealth" : { "baseValue" : 180.0 },
-      "powerMultiplier" : { "baseValue" : 1.05 }
+      "maxHealth" : { "baseValue" : 185.0 },
+      "powerMultiplier" : { "baseValue" : 1.08 }
     }
   }
 }

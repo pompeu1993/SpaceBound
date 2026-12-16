@@ -1,13 +1,13 @@
 local MODULES = {
   {
     title = "^cyan;Módulo 1/4 - Como Lidar com sua Nave",
-    body = "^white;Sua nave é sua base móvel na galáxia:\n* Use o botão ^cyan;Subir para a Nave^white; (barra lateral direita) para embarcar de qualquer lugar seguro.\n* Na cabine estão: a ^yellow;Cadeira do Capitão^white; (navegação), o ^yellow;Teletransportador^white;, a ^yellow;Escotilha de Combustível^white; e o ^orange;Painel de Ataque^white;.\n* Se sua nave for destruída em combate, volte ao Trade Post e acione o ^yellow;Seguro de Naves^white;!",
+    body = "^white;Sua nave é sua base móvel na galáxia:\n* Use o botão ^cyan;Subir para a Nave^white; (barra lateral direita) para embarcar de qualquer lugar seguro.\n* Na cabine estão: a ^yellow;Cadeira do Capitão^white; (navegação), o ^yellow;Teletransportador^white;, a ^yellow;Escotilha de Combustível^white; e o ^cyan;Terminal S.A.I.L.^white;.\n* Se sua nave for apreendida pela Federação, volte ao Trade Post e fale com o ^yellow;Corretor de Seguros^white;!",
     btn = "SIMULAR CONTROLES DA NAVE",
     doneMsg = "^green;[VR 1/4 OK] Sistemas de bordo, cabine e controles verificados com sucesso!"
   },
   {
     title = "^cyan;Módulo 2/4 - Como Descer para Planetas",
-    body = "^white;Para explorar planetas com sua nave em órbita:\n* Interaja com o ^cyan;Teletransportador^white; da nave (tecla ^yellow;[E]^white; ou toque ^yellow;USAR^white;) ou clique em ^cyan;Descer ao Planeta^white; na barra direita.\n* Você também pode retornar a ^green;SpawnPlanet^white; a qualquer momento pelo Teletransportador da nave.\n* Se houver ataque inimigo enquanto estiver no planeta, use o ^red;Alerta de Defesa^white; para teleportar direto à nave!",
+    body = "^white;Para explorar planetas com sua nave em órbita:\n* Interaja com o ^cyan;Teletransportador^white; da nave (tecla ^yellow;[E]^white; ou toque ^yellow;USAR^white;) ou clique em ^cyan;Descer ao Planeta^white; na barra direita.\n* Você também pode retornar a ^green;SpawnPlanet^white; a qualquer momento pelo Teletransportador da nave.\n* Ao conquistar sua licença você também recebe o ^cyan;Manipulador de Matéria^white; equipado para minerar planetas!",
     btn = "SIMULAR DESCIDA AO PLANETA",
     doneMsg = "^green;[VR 2/4 OK] Procedimento de teleporte planetário e retorno concluído!"
   },
@@ -19,9 +19,9 @@ local MODULES = {
   },
   {
     title = "^cyan;Módulo 4/4 - Navegar entre Planetas e Sistemas",
-    body = "^white;Dominando a navegação espacial:\n* Sente-se na ^yellow;Cadeira do Capitão^white; para abrir o ^cyan;Console de Navegação^white;.\n* Clique em um planeta do sistema atual para voar até a órbita (sem gastar FTL), ou dê zoom out para selecionar ^#c4b5fd;outros sistemas estelares^white; (usa combustível).\n* Atenção: cruzar rotas com não-amigos ativa ^orange;Batalha Galáctica^white;, e dividir órbita ativa ^red;Batalha Planetária^white;!",
+    body = "^white;Dominando a navegação espacial:\n* Sente-se na ^yellow;Cadeira do Capitão^white; para abrir o ^cyan;Console de Navegação^white;.\n* Clique em um planeta do sistema atual para voar até a órbita (sem gastar FTL), ou dê zoom out para selecionar ^#c4b5fd;outros sistemas estelares^white; (usa combustível).\n* Cuidado ao explorar planetas habitados: infrações acionam a ^red;Horda de Exterminadores T-800 da Federação^white;!",
     btn = "CONCLUIR E OBTER LICENÇA",
-    doneMsg = "^green;PARABÉNS! Treinamento VR concluído - LICENÇA DE PILOTO CONCEDIDA!"
+    doneMsg = "^green;PARABÉNS! LICENÇA DE PILOTO CONCEDIDA + Manipulador de Matéria equipado!"
   }
 }
 
@@ -80,6 +80,7 @@ function runStep()
 
   if self.completedCount >= total then
     player.setProperty("spacebound_pilotLicense", true)
+    player.giveEssentialItem("beamaxe", "beamaxe")
     pane.playSound("/sfx/interface/ship_powerup.ogg")
   else
     pane.playSound("/sfx/interface/clickon_success.ogg")

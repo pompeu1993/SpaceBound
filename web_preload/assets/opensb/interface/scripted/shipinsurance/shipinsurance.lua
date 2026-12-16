@@ -20,7 +20,7 @@ function refreshUi()
   local activeCost = seized and self.seizureFine or self.rebuildCost
   widget.setText("lblPixels", "^yellow;" .. tostring(pixels))
 
-  if seized then
+  if seized or destroyed then
     widget.setText("lblCost", string.format("^orange;Multa da Federação para liberar nave apreendida: %d Pixels", activeCost))
     widget.setText("lblPolicyStatus", "^red;APREENDIDA")
     widget.setText("lblShipStateTitle", "^red;NAVE APREENDIDA PELA FEDERAÇÃO GALÁCTICA!")
@@ -28,26 +28,18 @@ function refreshUi()
     widget.setButtonEnabled("btnRebuild", true)
     widget.setText("btnRebuild", string.format("LIBERAR (%d px)", activeCost))
     widget.setButtonEnabled("btnBeam", false)
-  elseif destroyed then
-    widget.setText("lblCost", string.format("^yellow;Franquia de reconstrução do seguro: %d Pixels", activeCost))
-    widget.setText("lblPolicyStatus", "^red;NAVE DESTRUÍDA")
-    widget.setText("lblShipStateTitle", "^red;ALERTA: Sua nave foi destruída em combate!")
-    widget.setText("lblShipStateDesc", "^white;Enquanto sua nave não for reconstruída pelo seguro, seu ponto de renascimento (spawn) permanece em ^cyan;SpawnPlanet^white; e você não pode embarcar.\n\nAcione o seguro abaixo para reconstruir sua nave completa com combustível 100% cheio!")
-    widget.setButtonEnabled("btnRebuild", true)
-    widget.setText("btnRebuild", string.format("RECONSTRUIR (%d px)", activeCost))
-    widget.setButtonEnabled("btnBeam", false)
   elseif hasActiveShip then
-    widget.setText("lblCost", string.format("^yellow;Franquia Seguro: %d px  *  Liberação Apreensão: %d px", self.rebuildCost, self.seizureFine))
+    widget.setText("lblCost", string.format("^yellow;Taxa de Liberação em caso de apreensão: %d Pixels", self.seizureFine))
     widget.setText("lblPolicyStatus", "^green;OPERACIONAL OK")
-    widget.setText("lblShipStateTitle", "^green;Sua nave está operacional e segurada!")
-    widget.setText("lblShipStateDesc", "^white;Sua nave espacial está ativa e coberta pela apólice galáctica.\n\nCaso perca sua nave em batalha ou seja apreendida pela ^red;Federação Galáctica^white;, você retornará a SpawnPlanet para recuperá-la aqui.")
+    widget.setText("lblShipStateTitle", "^green;Sua nave está operacional e regularizada!")
+    widget.setText("lblShipStateDesc", "^white;Sua nave espacial está ativa e liberada para voar pela galáxia.\n\nCaso seja preso e tenha sua nave apreendida pela ^red;Federação Galáctica^white;, você retornará a SpawnPlanet para pagar a fiança e recuperá-la aqui.")
     widget.setButtonEnabled("btnRebuild", false)
-    widget.setText("btnRebuild", "NAVE INTACTA OK")
+    widget.setText("btnRebuild", "NAVE REGULAR OK")
     widget.setButtonEnabled("btnBeam", true)
   else
-    widget.setText("lblCost", string.format("^yellow;Franquia Seguro: %d px  *  Liberação Apreensão: %d px", self.rebuildCost, self.seizureFine))
+    widget.setText("lblCost", string.format("^yellow;Taxa de Liberação em caso de apreensão: %d Pixels", self.seizureFine))
     widget.setText("lblPolicyStatus", "^orange;SEM NAVE")
-    widget.setText("lblShipStateTitle", "^orange;Você ainda não possui uma nave segurada")
+    widget.setText("lblShipStateTitle", "^orange;Você ainda não possui uma nave registrada")
     widget.setText("lblShipStateDesc", "^white;Faça o treinamento na ^#c4b5fd;Máquina de Realidade Virtual^white; para conquistar sua Licença de Piloto e compre sua primeira nave com o ^cyan;Capitão Marcos (Vendedor de Naves)^white;.")
     widget.setButtonEnabled("btnRebuild", false)
     widget.setText("btnRebuild", "INDISPONÍVEL")
@@ -56,12 +48,10 @@ function refreshUi()
 
   if self.feedback then
     widget.setText("lblFeedback", self.feedback)
-  elseif seized then
+  elseif seized or destroyed then
     widget.setText("lblFeedback", pixels >= activeCost and "^green;Saldo suficiente! Clique em LIBERAR para recuperar sua nave apreendida." or string.format("^orange;Você precisa de %d Pixels para pagar a multa da Federação.", activeCost))
-  elseif destroyed then
-    widget.setText("lblFeedback", pixels >= activeCost and "^green;Saldo suficiente! Clique em RECONSTRUIR para recuperar sua nave." or string.format("^orange;Você precisa de %d Pixels para acionar o seguro.", activeCost))
   else
-    widget.setText("lblFeedback", "^#94a3b8;Seguro Espacial & Liberação de Naves - SpaceBound.")
+    widget.setText("lblFeedback", "^#94a3b8;Seguro & Liberação de Naves - SpaceBound.")
   end
 end
 
