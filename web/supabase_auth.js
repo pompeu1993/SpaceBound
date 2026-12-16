@@ -17,11 +17,11 @@
       max-width: 370px;
       padding: 20px 22px;
       border-radius: 14px;
-      background: rgba(7, 13, 27, 0.78);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(125, 211, 252, 0.32);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      background: rgba(10, 5, 12, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 48, 88, 0.36);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.76), 0 0 32px rgba(225, 16, 56, 0.14), inset 0 1px 0 rgba(255, 190, 205, 0.1);
       text-align: left;
       flex-direction: column;
       gap: 12px;
@@ -31,15 +31,15 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
-      background: rgba(15, 23, 42, 0.8);
+      background: rgba(18, 9, 18, 0.85);
       padding: 4px;
       border-radius: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(255, 72, 108, 0.18);
     }
     .sb-auth-tab {
       background: transparent;
       border: none;
-      color: #94a3b8;
+      color: #a1a1aa;
       padding: 8px;
       border-radius: 7px;
       font-size: 13px;
@@ -48,9 +48,9 @@
       transition: all 0.15s ease;
     }
     .sb-auth-tab.active {
-      background: linear-gradient(135deg, #0284c7, #2563eb);
+      background: linear-gradient(135deg, #be123c, #e11d48);
       color: #fff;
-      box-shadow: 0 2px 10px rgba(2, 132, 199, 0.35);
+      box-shadow: 0 2px 12px rgba(225, 29, 72, 0.42);
     }
     .sb-auth-field {
       display: flex;
@@ -59,23 +59,23 @@
     }
     .sb-auth-field label {
       font-size: 11.5px;
-      color: #cbd5e1;
+      color: #e4e4e7;
       font-weight: 500;
     }
     .sb-auth-field input {
       width: 100%;
       padding: 10px 12px;
       border-radius: 8px;
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      background: rgba(4, 8, 18, 0.78);
+      border: 1px solid rgba(255, 120, 145, 0.24);
+      background: rgba(6, 4, 10, 0.82);
       color: #f8fafc;
       font-size: 14px;
       outline: none;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
     .sb-auth-field input:focus {
-      border-color: #38bdf8;
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+      border-color: #fb7185;
+      box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.22);
     }
     .sb-auth-msg {
       font-size: 12px;
@@ -88,21 +88,21 @@
       width: 100%;
       padding: 11px;
       border-radius: 9px;
-      border: 1px solid rgba(125, 211, 252, 0.65);
-      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border: 1px solid rgba(255, 120, 148, 0.65);
+      background: linear-gradient(135deg, #be123c, #e11d48);
       color: #fff;
       font-size: 14px;
       font-weight: 700;
       letter-spacing: 0.3px;
       cursor: pointer;
-      box-shadow: 0 8px 22px rgba(2, 132, 199, 0.35);
+      box-shadow: 0 8px 24px rgba(225, 29, 72, 0.42);
     }
     .sb-auth-submit:hover:not(:disabled) { filter: brightness(1.1); }
     .sb-auth-submit:disabled { opacity: 0.55; cursor: not-allowed; }
     .sb-auth-link {
       background: none;
       border: none;
-      color: #bae6fd;
+      color: #fda4af;
       font-size: 12px;
       text-align: center;
       cursor: pointer;

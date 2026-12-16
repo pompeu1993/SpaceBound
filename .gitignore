@@ -30,5 +30,6 @@ web/*.log.err
 __pycache__/
 *.pyc
 
-# Duplicata na raiz (a trilha oficial já está em web/audio/ncpd_prowl.mp3)
+# Duplicatas na raiz (as trilhas oficiais já estão em web/audio/)
 Cyberpunk 2077 OST - NCPD Prowl - Yolo SOLO.mp3
+sand-waves-matrheim-remix-128-ytshorts.savetube.me.mp3
